@@ -91,7 +91,8 @@ internal static class Motorcycle
         }
         bike.centerOfMass.localPosition = new Vector3(0, -.42f, 0);
         bike.maxSteeringAngle = Constants.Steering;
-        bike.motorTorque = AnimationCurve.Linear(0, 255f, Constants.TopSpeed, 0);
+        bike.steerRate = 140f;
+        Core.Guard("Cheetah handling", () => ApplyHandling(bike));
         bike.reverseMultiplier = .32f;
         var camera = root.GetComponent<VehicleCamera>();
         camera.cameraOrigin.localPosition = new Vector3(0, .65f, .06f);
@@ -104,6 +105,33 @@ internal static class Motorcycle
         Template = bike;
         Core.Trace($"Built {bike.VehicleCode} from {source.name}, {wheels.Length} contacts, {paint.Count} paint slots, seat {driver.transform.localPosition}");
     });
+
+    private static void ApplyHandling(LandVehicle bike)
+    {
+        var cheetah = NetworkSingleton<VehicleManager>.Instance.GetVehiclePrefab("cheetah");
+        if (!cheetah) throw new InvalidOperationException("Missing Cheetah prefab. Keeping donor handling.");
+
+        // Match driving force per unit mass with the smaller wheels and lighter chassis.
+        var tire = cheetah._driveWheels[0];
+        // Both prefabs use a 0.5 m WheelCollider radius before transform scale.
+        float radiusRatio = bike._driveWheels[0].transform.lossyScale.y / tire.transform.lossyScale.y;
+        float torqueRatio = (bike.Rb.mass / cheetah.Rb.mass) * radiusRatio;
+        var torque = new AnimationCurve(cheetah.motorTorque.keys);
+        // LandVehicle also uses this curve in reverse. Taper the end instead of
+        // letting the final nonzero Cheetah key apply indefinitely.
+        torque.AddKey(Constants.TopSpeed + 8f, 0f);
+        bike.motorTorque = torque;
+        bike.diffGearing = cheetah.diffGearing * torqueRatio;
+        bike.BrakeForceMultiplier = cheetah.BrakeForceMultiplier * radiusRatio;
+        bike.handBrakeForce = cheetah.handBrakeForce * torqueRatio;
+        bike.downforce = cheetah.downforce;
+        foreach (var wheel in bike._driveWheels)
+        {
+            wheel._defaultData = tire._defaultData;
+            wheel._rainOverrideData = tire._rainOverrideData;
+        }
+        Core.Log($"Chopper handling set from Cheetah, gearing={bike.diffGearing:F2}, top speed={bike.TopSpeed}.");
+    }
 
     private static Motorbike FindSource()
     {

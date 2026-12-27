@@ -109,7 +109,7 @@ internal sealed class Riding
         if (!rider && Mathf.Abs(speed) < .1f && Mathf.Abs(lean) < .01f) return;
         float turn = bike.CurrentSteerAngle;
         float fraction = Mathf.Clamp01(Mathf.Abs(speed) / Constants.TopSpeed);
-        if (bike.LocalPlayerIsDriver) bike.maxSteeringAngle = Mathf.Lerp(Constants.Steering, 12f, fraction);
+        if (bike.LocalPlayerIsDriver) bike.maxSteeringAngle = Mathf.SmoothStep(Constants.Steering, 14f, fraction);
         float target = -Mathf.Clamp(turn / 18f, -1f, 1f) * Constants.MaxLean * fraction;
         lean = Mathf.MoveTowards(lean, target, Time.deltaTime * 55f);
         model.localRotation = Quaternion.Euler(0, 180, lean);

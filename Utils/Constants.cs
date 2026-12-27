@@ -12,9 +12,9 @@ public static partial class Constants
     internal const string Pose = "IsMotorbikeSitting";
 
     internal const float Price = 7500f;
-    internal const float TopSpeed = 40f;
-    internal const float Steering = 34f;
-    internal const float Track = .56f;
+    internal const float TopSpeed = 60f;
+    internal const float Steering = 32f;
+    internal const float Track = .66f;
     internal const float Ground = -.63f;
     internal const float MaxLean = 13f;
 }
