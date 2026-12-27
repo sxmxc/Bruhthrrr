@@ -25,13 +25,15 @@ In co-op, only the host can buy a bike. Everyone needs the same mods in the same
 
 The Chopper runs with its usual requirements. For tuning, this alpha targets [Chassis 1.16.0](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/tag/v1.16.0) and [Marco’s Bodyshop 1.5.0](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/tag/v1.5.0). Follow each mod’s installation instructions for its dependencies. Chassis alone supplies the tuning system. Marco adds the garage menu.
 
-Try engine, brakes, transmission, turbo, steering, weight, grip or drift tires, paint and horns. The bike keeps its original steering limit. This alpha hides Ride Height, Hydraulics, Suspension, Trunk, Lights & Looks and Nitro on the Chopper. These filters apply to Marco’s menu and leave existing upgrades alone.
+At Marco’s, choose **Lighting** to preview xenon headlights, underglow colours and placement. The Chopper uses this menu in place of Lights & Looks. Rim colour, window tint, tyre smoke, ride height, hydraulics, suspension, trunk and nitro stay hidden. You can still tune the engine, brakes, transmission, turbo, steering, weight, grip or drift tires, paint and horn.
 
-In-game compatibility is still unverified. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
+Chassis saves the lighting with the vehicle. On Chassis 1.16.0, Bruhthrrr can colour the beam itself if the game’s old headlight getter is missing. Newer Chassis versions handle the beam themselves.
+
+The new handling and lighting still need in-game testing. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
 
 ## Troubleshooting
 
-Search `MelonLoader/Latest.log` for `[Bruhthrrr]`. You should see registration at launch, the listing after the save loads, and messages when you mount and first hit the gas. For every rev, set `DebugLogs = true` under `[Bruhthrrr]` in `UserData/MelonPreferences.cfg` and restart.
+Search `MelonLoader/Latest.log` for `[Bruhthrrr]`. You should see registration at launch, the listing after the save loads, and messages when you mount and first hit the gas. For steering, lean and rev diagnostics, set `DebugLogs = true` under `[Bruhthrrr]` in `UserData/MelonPreferences.cfg` and restart.
 
 If you report a problem, include those lines, your Steam branch and whether you were playing solo, hosting or joining.
 

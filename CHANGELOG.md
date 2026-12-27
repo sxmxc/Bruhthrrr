@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.0-alpha.2] - 2026-12-27
+
+- Hold a turn to maintain the Chopper’s lean. The bike banks up to 26°, eases upright on release and leans very little in reverse. Low-speed steering lock is now 36°.
+- Added a Chopper-only Lighting menu for xenon headlights, underglow colours and placement in Marco’s Bodyshop on IL2CPP. Chassis and Marco’s Bodyshop remain optional.
+- Added a fallback for the missing headlight getter in Chassis 1.16.0 on Schedule I 0.4.9f5. Other vehicles retain their usual lighting behaviour.
+
 ## [1.1.0-alpha.1] - 2026-12-27
 
 - Added optional Chassis steering and gearing support on IL2CPP. The Chopper keeps its original steering limit at full lock.

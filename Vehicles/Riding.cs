@@ -1,4 +1,5 @@
 using Bruhthrrr.Utils;
+using ScheduleOne;
 using ScheduleOne.PlayerScripts;
 using ScheduleOne.Vehicles;
 using UnityEngine;
@@ -11,10 +12,12 @@ internal sealed class Riding
     private readonly LandVehicle bike;
     private readonly Transform model, pivot, front, rear;
     private readonly MotorcycleAudio audio;
+    private Headlamp? headlamp;
     private Player? rider;
     private Handlebars? hands;
     private bool previousVisibility;
-    private float lean, spin;
+    private readonly Cornering corner = new();
+    private float spin, heading, nextTrace;
     private float steering = 1f, gearing = 1f, nextTuningRead;
 
     private Riding(LandVehicle vehicle)
@@ -22,6 +25,8 @@ internal sealed class Riding
         bike = vehicle;
         audio = new MotorcycleAudio(vehicle);
         model = Motorcycle.Part(bike.transform, Constants.Model);
+        if (Xenon.Shown != null)
+            Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
         pivot = Motorcycle.Part(model, "Pivot");
         front = Motorcycle.Part(model, "Wheel_Front");
         rear = Motorcycle.Part(model, "Wheel_Rear");
@@ -64,6 +69,7 @@ internal sealed class Riding
 
     private void Stop()
     {
+        if (headlamp is { } lamp) Core.Guard("Headlamp reset", lamp.Restore);
         audio.Stop();
         if (bike && bike.LocalPlayerIsInVehicle && Player.Local)
             Core.Guard("Native dismount", bike.ExitVehicle);
@@ -84,13 +90,25 @@ internal sealed class Riding
 
     private void Animate()
     {
+        // A garage preview runs while the Chopper is parked with no driver.
+        if (headlamp is { } lamp)
+        {
+            try { lamp.Update(); }
+            catch (Exception ex)
+            {
+                Core.Warn("Headlamp preview", ex);
+                Core.Guard("Headlamp reset", lamp.Restore);
+                headlamp = null;
+            }
+        }
         audio.Update(bike);
         var driver = bike.DriverPlayer;
         if (driver && driver.CurrentVehicle != bike.NetworkObject) driver = null;
         if (rider != driver)
         {
             Dismount();
-            nextTuningRead = 0f;
+            nextTuningRead = nextTrace = 0f;
+            heading = bike.transform.eulerAngles.y;
             rider = driver;
             if (rider != null)
             {
@@ -108,7 +126,7 @@ internal sealed class Riding
         }
 
         float speed = bike.Speed_Kmh;
-        if (!rider && Mathf.Abs(speed) < .1f && Mathf.Abs(lean) < .01f) return;
+        if (!rider && Mathf.Abs(speed) < .1f && corner.Lean == 0f) return;
         float turn = bike.CurrentSteerAngle;
         // Read on mount and catch delayed co-op updates without reflection every frame.
         if (Tuning.Enabled && Time.unscaledTime >= nextTuningRead)
@@ -116,17 +134,32 @@ internal sealed class Riding
             Tuning.Read(bike, out steering, out gearing);
             nextTuningRead = Time.unscaledTime + .5f;
         }
-        float fraction = Mathf.Clamp01(Mathf.Abs(speed) / (Constants.TopSpeed * gearing));
-        if (bike.LocalPlayerIsDriver)
+        float limit = Cornering.Lock(speed, steering, gearing);
+        float input = rider ? Mathf.Clamp(turn / Mathf.Max(1f, limit), -1f, 1f) : 0f;
+        float roadSpeed = speed;
+        if (bike.LocalPlayerIsDriver && rider != null)
         {
-            float angle = Mathf.SmoothStep(Constants.Steering, 14f, fraction);
-            bike.maxSteeringAngle = Mathf.Min(Constants.Steering, angle * steering);
+            bike.maxSteeringAngle = limit;
+            if (!bike.overrideControls && bike.State != null && bike.State.IsAcceptingInput &&
+                !rider.IsTased && !rider.Seizure && !rider.Disoriented)
+                input = GameInput.MotionAxis.x;
+            if (speed > 0f)
+                roadSpeed = Vector3.ProjectOnPlane(bike.Rb.velocity, Vector3.up).magnitude * 3.6f;
         }
-        float target = -Mathf.Clamp(turn / 18f, -1f, 1f) * Constants.MaxLean * fraction;
-        lean = Mathf.MoveTowards(lean, target, Time.deltaTime * 55f);
-        model.localRotation = Quaternion.Euler(0, 180, lean);
-        // Keep the far grip within reach at full steering lock.
-        pivot.localRotation = Quaternion.Euler(0, turn * .65f, 0);
+
+        float dt = Time.deltaTime;
+        float current = bike.transform.eulerAngles.y;
+        float yaw = dt > 0f ? Mathf.DeltaAngle(heading, current) / dt : 0f;
+        heading = current;
+        corner.Step(dt, roadSpeed, input, yaw);
+        model.localRotation = Quaternion.Euler(0, 180, corner.Lean);
+        // Preserve the original handlebar travel at full lock so both grips stay within reach.
+        pivot.localRotation = Quaternion.Euler(0, Mathf.Clamp(turn / Constants.Steering, -1f, 1f) * 20.8f, 0);
+        if (Core.DebugEnabled && rider && Time.unscaledTime >= nextTrace)
+        {
+            nextTrace = Time.unscaledTime + .5f;
+            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} road={roadSpeed:F1} input={input:F2} steer={turn:F1}/{limit:F1} yaw={yaw:F1} lean={corner.Lean:F1}");
+        }
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
         if (rider != null)

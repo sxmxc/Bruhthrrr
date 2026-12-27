@@ -1,10 +1,77 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Bruhthrrr.Utils;
+using ScheduleOne.Vehicles;
+using MarcosBodyshop.Api;
+using UnityEngine;
+
 // Minimal managed stand-ins for the public APIs. No game install required.
 namespace ScheduleOne.Vehicles
 {
     public class LandVehicle
     {
+        public readonly Lamps lights = new();
         public string VehicleCode = "";
         public static implicit operator bool(LandVehicle? v) => v != null;
+    }
+}
+
+namespace UnityEngine
+{
+    public static class Time { public static float unscaledTime; }
+    public class Transform
+    {
+        public readonly MeshRenderer Lens = new();
+        public T[] GetComponentsInChildren<T>(bool all) => new[] { (T)(object)Lens };
+    }
+    public class Lamps
+    {
+        public bool HeadlightsOn = true;
+        public Light[] headLightSources = { new Light() };
+    }
+    public class Light
+    {
+        public Color color = new(.5f, 1, 1, 1);
+        public T GetComponent<T>() => (T)(object)this;
+        public static implicit operator bool(Light? value) => value != null;
+    }
+    public readonly record struct Color(float r, float g, float b, float a)
+    {
+        public float maxColorComponent => Math.Max(r, Math.Max(g, b));
+    }
+    public static class ColorUtility
+    {
+        public static bool TryParseHtmlString(string text, out Color result)
+        {
+            result = new Color(1, 0, 0, 1);
+            return text == "#FF0000";
+        }
+    }
+    public class MaterialPropertyBlock
+    {
+        public bool isEmpty = true;
+        public void SetColor(string key, Color color) => isEmpty = false;
+    }
+    public class Material
+    {
+        public string name = "";
+        public Color GetColor(string name) => new(30, 20, 10, 0);
+        public static implicit operator bool(Material? value) => value != null;
+    }
+    public class MeshRenderer
+    {
+        public string name = "Chopper_Handlebars01_LOD0";
+        public Material[] sharedMaterials = { new(), new() { name = "Headlight_Round" } };
+        public MaterialPropertyBlock? Block;
+        public void GetPropertyBlock(MaterialPropertyBlock value, int slot) => value.isEmpty = Block == null;
+        public void SetPropertyBlock(MaterialPropertyBlock? value, int slot)
+        {
+            if (slot != 1) throw new Exception("Tinted the bars");
+            Block = value;
+        }
     }
 }
 
@@ -18,6 +85,8 @@ namespace Chassis.Api
     public static class ChassisApi
     {
         public static LandVehicle? Tuned;
+        public static string? Preview;
+        public static string? ShownTuning(LandVehicle v, string key) => key == "xenon" ? Preview : null;
         public static TuningStats TuningStatsOf(LandVehicle v) =>
             v == Tuned ? new TuningStats { Steer = 1.15f, Gearing = 1.3f } : new TuningStats();
     }
@@ -25,16 +94,62 @@ namespace Chassis.Api
 
 namespace MarcosBodyshop.Api
 {
+    public sealed class BodyshopEntry
+    {
+        public string Id = "";
+    }
+
+    public sealed class BodyshopCategory
+    {
+        public string Id = "", Label = "", Garage = "", Icon = "";
+        public int Order = 200;
+        public object? Camera, Locked;
+        public Func<LandVehicle, bool>? AppliesTo;
+        public Func<LandVehicle, IEnumerable<BodyshopEntry>> Entries = null!;
+    }
+
     public static class BodyshopApi
     {
+        public static BodyshopCategory? Lights;
+        public static readonly BodyshopEntry[] Items = new[] {
+            "xenon_stock", "xenon_blue", "neon_stock", "neon_red", "neonsides_lr",
+            "rims_red", "tint_dark", "smoke_red", "unrelated"
+        }.Select(id => new BodyshopEntry { Id = id }).ToArray();
+        public static BodyshopCategory? Category(string id) => id == "looks"
+            ? new BodyshopCategory { Entries = v => Items } : null;
+        public static void RegisterCategory(BodyshopCategory category) => Lights = category;
         public static readonly System.Collections.Generic.Dictionary<string, Func<LandVehicle, string?>> Rules = new();
         public static void Gate(string id, Func<LandVehicle, string?> rule) => Rules.Add(id, rule);
     }
 }
 
-namespace Bruhthrrr.Utils
+namespace ScheduleOne.DevUtilities { public class OptimizedLight { } }
+
+namespace Chassis.Tune
 {
-    static class Constants { public const string Code = "test_chopper"; }
+    internal static class Apply
+    {
+        internal class Car { internal LandVehicle V = new(); }
+        private static void Step(Car c, string what, Action a) => a();
+    }
+}
+
+namespace HarmonyLib
+{
+    public sealed class HarmonyMethod
+    {
+        public MethodInfo Prefix;
+        public HarmonyMethod(Type type, string name) =>
+            Prefix = type.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!;
+    }
+
+    public sealed class Harmony
+    {
+        public delegate bool Hook(object car, string step, ref Action apply);
+        public Hook? Prefix;
+        public void Patch(MethodInfo original, HarmonyMethod prefix) =>
+            Prefix = (Hook)prefix.Prefix.CreateDelegate(typeof(Hook));
+    }
 }
 
 namespace Bruhthrrr
@@ -42,6 +157,7 @@ namespace Bruhthrrr
     static class Core
     {
         public static int Warnings;
+        public static void Trace(string text) { }
         public static void Log(string text) { }
         public static void Warn(string context, Exception ex) => Warnings++;
         public static void Guard(string context, Action action)
@@ -52,6 +168,96 @@ namespace Bruhthrrr
 
     public static class TuningTests
     {
+        private static void CheckMenu(LandVehicle bike, LandVehicle car, bool xenon)
+        {
+            var lights = BodyshopApi.Lights!;
+            var expected = BodyshopApi.Items.Take(5).Skip(xenon ? 0 : 2);
+            if (lights.Id == "looks" || !lights.AppliesTo!(bike) || lights.AppliesTo(car) ||
+                lights.Entries(car).Any() || !lights.Entries(bike).SequenceEqual(expected))
+                throw new Exception("Lighting changed entries, exposed unsupported parts or affected cars");
+        }
+
+        private static void CheckXenon(LandVehicle bike, LandVehicle donor)
+        {
+            var mods = typeof(TuningTests).Assembly;
+            var harmony = new HarmonyLib.Harmony();
+            Xenon.Initialize(mods, "1.17.0", harmony);
+            if (harmony.Prefix != null) throw new Exception("Hooked an upstream update");
+            Xenon.Initialize(mods, "1.16.0", harmony);
+            var car = new Chassis.Tune.Apply.Car { V = bike };
+            void Step(Action callback)
+            {
+                if (harmony.Prefix!(car, "xenon", ref callback)) callback();
+            }
+            var model = new Transform();
+            var lamp = new Headlamp(bike, model);
+            var light = bike.lights.headLightSources[0];
+            void Preview(string? value)
+            {
+                Chassis.Api.ChassisApi.Preview = value;
+                Time.unscaledTime += .2f;
+                lamp.Update();
+            }
+            Preview("FF0000");
+            if (model.Lens.Block == null || light.color.r != .5f) throw new Exception("Overrode upstream beam");
+            Preview(null);
+            if (model.Lens.Block != null) throw new Exception("Stock lens not restored");
+            int calls = 0;
+            Step(() => calls++);
+            if (calls != 1 || Xenon.NeedsBeam) throw new Exception("Overrode a working renderer");
+            try
+            {
+                Step(() => throw new MissingMethodException("other"));
+                throw new Exception("Suppressed unrelated error");
+            }
+            catch (MissingMethodException) { }
+            Step(() => throw new MissingMethodException("OptimizedLight.get__Light()"));
+            Step(() => calls++);
+            if (calls != 1 || !Xenon.NeedsBeam) throw new Exception("Xenon fallback did not take over");
+            Preview("FF0000");
+            if (light.color.r != 1 || model.Lens.Block == null) throw new Exception("Missing xenon preview");
+            bike.lights.HeadlightsOn = false;
+            Preview("FF0000");
+            if (light.color.r != .5f || model.Lens.Block != null) throw new Exception("Headlight switch ignored");
+            bike.lights.HeadlightsOn = true;
+            Preview("FF0000");
+            Preview(null);
+            if (light.color.r != .5f || model.Lens.Block != null) throw new Exception("Preview not restored");
+            car.V = donor;
+            Step(() => calls++);
+            if (calls != 2) throw new Exception("Affected a donor light");
+        }
+
+        private static void CheckCornering()
+        {
+            if (Cornering.Lock(0, 1.3f, 1) != 36 || Cornering.Lock(60, 1, 1) != 16 ||
+                Cornering.Lock(30, 1, 1) >= Cornering.Lock(30, 1, 1.3f))
+                throw new Exception("Steering limits or gearing changed");
+            foreach (int fps in new[] { 20, 60, 144 })
+            {
+                var turn = new Cornering();
+                void Hold(float seconds, float speed, float input)
+                {
+                    for (int i = 0; i < seconds * fps; i++)
+                        turn.Step(1f / fps, speed, input, 45 * input);
+                }
+                Hold(1, 0, 1);
+                if (turn.Lean != 0) throw new Exception("Leaned at rest");
+                Hold(.4f, 40, 1);
+                if (turn.Lean > -19 || turn.Lean <= -21) throw new Exception("Lean entry timing");
+                Hold(4, 40, 1);
+                if (Math.Abs(turn.Lean + 21) > .01) throw new Exception("Stopped leaning during turn");
+                Hold(.1f, 40, 0);
+                if (turn.Lean > -12) throw new Exception("Snapped upright");
+                Hold(1, 70, -1);
+                if (turn.Lean < 25.9 || turn.Lean > 26) throw new Exception("Reversal or lean limit");
+                Hold(2, 0, -1);
+                if (turn.Lean != 0) throw new Exception("Did not recover at stop");
+                Hold(1, -20, 1);
+                if (Math.Abs(turn.Lean) > 3.01) throw new Exception("Excess reverse lean");
+            }
+        }
+
         public static void Run()
         {
             var mods = typeof(TuningTests).Assembly;
@@ -80,7 +286,11 @@ namespace Bruhthrrr
             Check(other, 1, 1);
             if (rules.Count != 0) throw new Exception("Shop rules without the shop");
 
-            Tuning.Initialize(mods, mods);
+            CheckMenu(bike, donor, false);
+            Tuning.Initialize(mods, mods, true);
+            CheckMenu(bike, donor, true);
+            CheckXenon(bike, donor);
+            CheckCornering();
             foreach (string id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })
                 if (rules[id](bike) != "" || rules[id](donor) != null)
                     throw new Exception("Wrong vehicle filter for " + id);

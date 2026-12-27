@@ -12,7 +12,7 @@ internal static class Tuning
     private static FieldInfo steer = null!, gearing = null!;
     internal static bool Enabled => statsOf != null;
 
-    internal static void Initialize(Assembly? chassis, Assembly? shop)
+    internal static void Initialize(Assembly? chassis, Assembly? shop, bool xenon = false)
     {
         if (chassis == null)
         {
@@ -50,6 +50,7 @@ internal static class Tuning
                 gate(id, HideOnChopper);
             if (!Enabled) gate("steering", HideOnChopper);
             Core.Log("Marco's Bodyshop Chopper restrictions enabled.");
+            Core.Guard("Chopper Lighting menu", () => LightingMenu.Register(api, xenon));
         });
     }
 

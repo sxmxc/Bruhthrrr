@@ -38,9 +38,16 @@ public sealed class Core : MelonMod
     public override void OnLateInitializeMelon()
     {
         if (!MelonUtils.IsGameIl2Cpp()) return;
-        Guard("Optional vehicle tuning", () => Tuning.Initialize(
-			FindMelon("Chassis", "DooDesch")?.GetType().Assembly,
-			FindMelon("Marco's Bodyshop", "DooDesch")?.GetType().Assembly));
+        Guard("Optional vehicle tuning", () =>
+        {
+            var chassis = FindMelon("Chassis", "DooDesch");
+            var shop = FindMelon("Marco's Bodyshop", "DooDesch");
+            bool xenon = false;
+            if (chassis != null)
+                Guard("Chopper xenon", () => xenon = Xenon.Initialize(
+                    chassis.GetType().Assembly, chassis.Info.Version, HarmonyInstance));
+            Tuning.Initialize(chassis?.GetType().Assembly, shop?.GetType().Assembly, xenon);
+        });
     }
 
     private static void Loaded() => Guard("Hyland Auto listing", Sales.Open);

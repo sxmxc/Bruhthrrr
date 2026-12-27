@@ -30,6 +30,14 @@ Keep **`voidmoose_bruhthrrr_chopper`** stable. The game saves that code with the
 
 The biker’s burnout controller plays one 35-second recording, `BurnoutSFX`. It has no separate idle or driving loop. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and on each throttle press, fading out before the tire squeal. The same source fades before a restart. The car supplies the idle and moving engine sounds. Remote riders’ throttle is estimated from changes in speed.
 
+### Cornering and optional lighting
+
+[Cornering.cs](../Vehicles/Cornering.cs) uses road speed, steering demand and observed yaw to bank the visual bike and its rider. Gearing scales the steering curve. It does not change the lean curve. Local input comes from the game while the driver has control. Other peers estimate the turn from replicated steering. The handlebar animation stays within the original grip range.
+
+On IL2CPP, [LightingMenu.cs](../Vehicles/LightingMenu.cs) filters Marco’s existing entries into a separate Chopper category. Each peer registers the same category. Marco handles purchases, and Chassis owns preview state, saving and synchronization. Keep both DLLs out of the build and packages.
+
+[Xenon.cs](../Vehicles/Xenon.cs) guards the managed Chassis 1.16.0 xenon step only when the old game getter is missing. A working renderer runs normally. The fallback activates only on the matching missing-method exception for a Chopper. New Chassis versions skip the hook. [Headlamp.cs](../Vehicles/Headlamp.cs) reads the displayed colour even when parked and tints the Headlight_Round material slot on the cloned handlebars with a property block. The fallback also colours the beam and restores its original colour when the preview ends or the lights switch off.
+
 ## Packaging a release
 
 Use `just bump patch alpha` to start a patch prerelease, `just bump alpha` to advance it or `just bump stable` to promote it. Add a dated `## [VERSION] - YYYY-MM-DD` entry to [CHANGELOG.md](../CHANGELOG.md) using the new version.

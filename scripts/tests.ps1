@@ -29,13 +29,17 @@ $tests = Get-Content -Raw "$PSScriptRoot/audio-tests.csx"
 Add-Type -TypeDefinition ($source + $tests)
 [Bruhthrrr.AudioTests]::Run()
 Write-Host 'Rev envelope tests passed.'
-$source = Get-Content -Raw "$PSScriptRoot/../Vehicles/Tuning.cs"
+# Compile the real handling and compatibility logic against isolated stand-ins.
+$source = foreach ($name in 'Tuning','LightingMenu','Cornering','Xenon','Headlamp') {
+    $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
+    "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
+}
+$constants = Get-Content -Raw "$PSScriptRoot/../Utils/Constants.cs"
+$source += $constants.Replace('namespace Bruhthrrr.Utils;', 'namespace Bruhthrrr.Utils {') + "`n}"
 $tests = Get-Content -Raw "$PSScriptRoot/tuning-tests.csx"
-# Close the file-scoped namespace before adding the stand-in API namespaces.
-$source = $source.Replace('namespace Bruhthrrr;', 'namespace Bruhthrrr {')
-Add-Type -TypeDefinition ("#nullable enable`n" + $source + "`n}`n" + $tests)
+Add-Type -TypeDefinition ($tests + "`n" + ($source -join "`n"))
 [Bruhthrrr.TuningTests]::Run()
-Write-Host 'Optional tuning tests passed.'
+Write-Host 'Cornering, optional tuning and lighting tests passed.'
 if (!(Get-Command Test-Packages -ErrorAction Ignore)) { return }
 $temp = New-Item -ItemType Directory -Path "obj/test-$([guid]::NewGuid())"
 try {
