@@ -14,6 +14,8 @@ S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie gener
 
 The bikers’ own `Motorbike` is a prop. It has a seat and a scripted burnout, but lacks the controls that drive a player vehicle. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an S1API clone of the Shitbox. The camp can be absent. The clone keeps four hidden wheels on a narrow track for suspension and stability.
 
+The Chopper uses the Cheetah’s dry and wet tire settings. Its own copy of the Cheetah torque curve falls to zero at 68 so reverse has a limit too. Gearing scales with mass and wheel radius. The paint shop aligns the rear of every vehicle to the same point, so [RepaintPreview.cs](../Vehicles/RepaintPreview.cs) aims the camera at the bike once the shop opens.
+
 Keep **`voidmoose_bruhthrrr_chopper`** stable. The game saves that code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so every peer registers the same type at startup.
 
 ## Jeremy’s menu
@@ -26,7 +28,7 @@ Keep **`voidmoose_bruhthrrr_chopper`** stable. The game saves that code with the
 
 `LandVehicle.Start` and `OnDestroy` add and remove each bike from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grip coordinates are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-The biker’s burnout controller plays one 35-second recording, `BurnoutSFX`. It has no separate idle or driving loop. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the opening on mount and on each throttle press. The same source fades before a restart. The car supplies the idle and moving engine sounds. Remote riders’ throttle is estimated from changes in speed.
+The biker’s burnout controller plays one 35-second recording, `BurnoutSFX`. It has no separate idle or driving loop. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and on each throttle press, fading out before the tire squeal. The same source fades before a restart. The car supplies the idle and moving engine sounds. Remote riders’ throttle is estimated from changes in speed.
 
 ## Packaging a release
 

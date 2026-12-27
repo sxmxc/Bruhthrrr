@@ -11,13 +11,15 @@ Use a copy of a save with at least $15,000 online. Start on IL2CPP, then repeat 
 ## Ride it
 
 - [ ] Mount with an item equipped. Look from behind and from both sides while turning fully left and right. Both hands should follow the grips. Check again after dismounting and getting back on.
-- [ ] Wait at idle. You should hear one biker rev on startup. Tap the gas during startup, twice in quick succession and again above 12 km/h. Each press should be audible.
+- [ ] Wait at idle. You should hear one biker rev on startup. Tap the gas during startup, twice in quick succession and again above 12 km/h. Each press should produce a short rev that fades before the tire squeal. Try this while stationary to rule out wheel slip.
 - [ ] Hold the gas, release, brake and reverse. Listen for clicks, repeated revs or overlapping sounds. Dismount mid-rev, then restart. Check the FX volume slider and pause menu.
+- [ ] Drive the same straight and corner in a Cheetah and a Chopper. Compare pickup past 40, braking distance and turn-in on dry and wet roads. Check for tipping at full lock.
 - [ ] Try a curb, a slope, a tight turn and an exit beside a wall. Check lights, wheel motion, camera clearance and your view on foot.
 - [ ] Check that the other bike, ordinary cars and visiting bikers still look and sound right.
 
 ## Save and rejoin
 
+- [ ] Open the paint shop with a Chopper. Check that the whole bike fits above the swatches. Cancel and reopen with a car. Its camera should be unchanged.
 - [ ] Repaint one bike and park the two apart. Reload the save. Check both colors, positions, ownership and the ability to ride each bike.
 - [ ] Return to the menu mid-ride. Load a different save and listen for lingering audio.
 - [ ] Join a host with matching mods. Only the host should see the Chopper for sale. Take turns riding, watch the other rider’s hands and listen from the roadside. Disconnect mid-ride and rejoin.
