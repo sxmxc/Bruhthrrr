@@ -29,6 +29,13 @@ $tests = Get-Content -Raw "$PSScriptRoot/audio-tests.csx"
 Add-Type -TypeDefinition ($source + $tests)
 [Bruhthrrr.AudioTests]::Run()
 Write-Host 'Rev envelope tests passed.'
+$source = Get-Content -Raw "$PSScriptRoot/../Vehicles/Tuning.cs"
+$tests = Get-Content -Raw "$PSScriptRoot/tuning-tests.csx"
+# Close the file-scoped namespace before adding the stand-in API namespaces.
+$source = $source.Replace('namespace Bruhthrrr;', 'namespace Bruhthrrr {')
+Add-Type -TypeDefinition ("#nullable enable`n" + $source + "`n}`n" + $tests)
+[Bruhthrrr.TuningTests]::Run()
+Write-Host 'Optional tuning tests passed.'
 if (!(Get-Command Test-Packages -ErrorAction Ignore)) { return }
 $temp = New-Item -ItemType Directory -Path "obj/test-$([guid]::NewGuid())"
 try {

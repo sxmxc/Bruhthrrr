@@ -24,6 +24,19 @@ Use a copy of a save with at least $15,000 online. Start on IL2CPP, then repeat 
 - [ ] Return to the menu mid-ride. Load a different save and listen for lingering audio.
 - [ ] Join a host with matching mods. Only the host should see the Chopper for sale. Take turns riding, watch the other rider’s hands and listen from the roadside. Disconnect mid-ride and rejoin.
 
+## Optional tuning on IL2CPP
+
+Keep the same Bruhthrrr DLL for all three runs. Restart the game between stages and keep a copy of each run’s log. Use a separate save copy before buying upgrades.
+
+1. **Bruhthrrr with its usual requirements.** Leave both optional mods out. Look for `Chassis absent` in the log. Check the purchase, ride, repaint and reload steps above. Note how the bike steers at low and high speed.
+2. **Add Chassis 1.16.0 and its dependencies.** Look for `Chassis steering and gearing enabled`. Check the same bike and a new one. With stock parts both should steer as before. Check rider pose, hands, camera, horn and save/load.
+3. **Add Marco’s Bodyshop 1.5.0 and its dependencies.** Look for `Marco's Bodyshop Chopper restrictions enabled`. If either integration logs a warning, stop before buying upgrades and keep the log.
+
+- [ ] Open Marco’s garage with a Chopper and a car in turn. Only the Chopper should hide Ride Height, Hydraulics, Suspension, Trunk, Lights & Looks and Nitro. Check the camera and cancel a paint preview.
+- [ ] On one of two bikes, try engine, brakes, transmission, turbo, steering, weight, tires, paint and horn. Watch the installation effects for tools floating beside the wheels or visible donor parts. Check dry and wet handling, reverse, braking and full lock. Check the other bike and a Cheetah stay unchanged.
+- [ ] Reload, check the upgrades, restore stock and repeat the ride. Reopen Marco’s menu after switching saves. In co-op with matching mods, check a client purchase, driver swap and rejoin.
+- [ ] Repeat the stock checks on Mono without either optional mod.
+
 ## Check the downloads
 
 - [ ] Run `just package` and `just verify`. Run `just ci` without game files. Verify that each ZIP has only its matching DLL under `mods/`.

@@ -21,6 +21,14 @@ Ask Jeremy to buy a vehicle. **Chopper ($7,500)** should be between Shitbox and 
 
 In co-op, only the host can buy a bike. Everyone needs the same mods in the same load order. Co-op is still experimental.
 
+## Optional tuning on IL2CPP
+
+The Chopper runs with its usual requirements. For tuning, this alpha targets [Chassis 1.16.0](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/tag/v1.16.0) and [Marco’s Bodyshop 1.5.0](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/tag/v1.5.0). Follow each mod’s installation instructions for its dependencies. Chassis alone supplies the tuning system. Marco adds the garage menu.
+
+Try engine, brakes, transmission, turbo, steering, weight, grip or drift tires, paint and horns. The bike keeps its original steering limit. This alpha hides Ride Height, Hydraulics, Suspension, Trunk, Lights & Looks and Nitro on the Chopper. These filters apply to Marco’s menu and leave existing upgrades alone.
+
+In-game compatibility is still unverified. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
+
 ## Troubleshooting
 
 Search `MelonLoader/Latest.log` for `[Bruhthrrr]`. You should see registration at launch, the listing after the save loads, and messages when you mount and first hit the gas. For every rev, set `DebugLogs = true` under `[Bruhthrrr]` in `UserData/MelonPreferences.cfg` and restart.

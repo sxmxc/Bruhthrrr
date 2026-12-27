@@ -15,6 +15,7 @@ internal sealed class Riding
     private Handlebars? hands;
     private bool previousVisibility;
     private float lean, spin;
+    private float steering = 1f, gearing = 1f, nextTuningRead;
 
     private Riding(LandVehicle vehicle)
     {
@@ -89,6 +90,7 @@ internal sealed class Riding
         if (rider != driver)
         {
             Dismount();
+            nextTuningRead = 0f;
             rider = driver;
             if (rider != null)
             {
@@ -108,8 +110,18 @@ internal sealed class Riding
         float speed = bike.Speed_Kmh;
         if (!rider && Mathf.Abs(speed) < .1f && Mathf.Abs(lean) < .01f) return;
         float turn = bike.CurrentSteerAngle;
-        float fraction = Mathf.Clamp01(Mathf.Abs(speed) / Constants.TopSpeed);
-        if (bike.LocalPlayerIsDriver) bike.maxSteeringAngle = Mathf.SmoothStep(Constants.Steering, 14f, fraction);
+        // Read on mount and catch delayed co-op updates without reflection every frame.
+        if (Tuning.Enabled && Time.unscaledTime >= nextTuningRead)
+        {
+            Tuning.Read(bike, out steering, out gearing);
+            nextTuningRead = Time.unscaledTime + .5f;
+        }
+        float fraction = Mathf.Clamp01(Mathf.Abs(speed) / (Constants.TopSpeed * gearing));
+        if (bike.LocalPlayerIsDriver)
+        {
+            float angle = Mathf.SmoothStep(Constants.Steering, 14f, fraction);
+            bike.maxSteeringAngle = Mathf.Min(Constants.Steering, angle * steering);
+        }
         float target = -Mathf.Clamp(turn / 18f, -1f, 1f) * Constants.MaxLean * fraction;
         lean = Mathf.MoveTowards(lean, target, Time.deltaTime * 55f);
         model.localRotation = Quaternion.Euler(0, 180, lean);

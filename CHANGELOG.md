@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.0-alpha.1] - 2026-12-27
+
+- Added optional Chassis steering and gearing support on IL2CPP. The Chopper keeps its original steering limit at full lock.
+- Marco’s Bodyshop hides Ride Height, Hydraulics, Suspension, Trunk, Lights & Looks and Nitro for the Chopper. Grip and drift tires remain available.
+- Both mods are optional. This alpha needs in-game testing with and without them.
+
 ## [1.0.0] - 2026-12-27
 
 Buy the Chopper from Jeremy at Hyland Auto for $7,500. It seats one, uses the Cheetah’s tires and torque curve, and revs on startup and when you hit the gas. The paint shop can repaint the tank and rear mudguard.

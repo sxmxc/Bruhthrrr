@@ -35,6 +35,14 @@ public sealed class Core : MelonMod
         if (Patches.Ready) Log("Hyland Auto and rider hooks installed.");
     }
 
+    public override void OnLateInitializeMelon()
+    {
+        if (!MelonUtils.IsGameIl2Cpp()) return;
+        Guard("Optional vehicle tuning", () => Tuning.Initialize(
+			FindMelon("Chassis", "DooDesch")?.GetType().Assembly,
+			FindMelon("Marco's Bodyshop", "DooDesch")?.GetType().Assembly));
+    }
+
     private static void Loaded() => Guard("Hyland Auto listing", Sales.Open);
     private static void Reset()
     {
@@ -47,7 +55,7 @@ public sealed class Core : MelonMod
     public override void OnLateUpdate()
     {
         Riding.Update();
-        if (RepaintPreview.Pending != null) Core.Guard("Repaint preview", RepaintPreview.Frame);
+        if (RepaintPreview.Pending != null) Guard("Repaint preview", RepaintPreview.Frame);
     }
 
     public override void OnDeinitializeMelon()

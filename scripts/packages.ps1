@@ -54,6 +54,9 @@ function Test-Assembly($runtime, $file) {
         }
         if ($asm.MainModule.Resources.Count) { throw "Unexpected embedded resources in $file" }
         $refs = $asm.MainModule.AssemblyReferences
+        if ('Chassis' -in $refs.Name -or 'MarcosBodyshop' -in $refs.Name) {
+            throw "Optional tuning mod referenced directly in $file"
+        }
         foreach ($name in 'Assembly-CSharp','0Harmony','MelonLoader','UnityEngine.CoreModule','S1API') {
             if ($name -cnotin $refs.Name) { throw "Missing $name in $file" }
         }
