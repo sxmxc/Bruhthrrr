@@ -24,7 +24,7 @@ function Assert-Revision {
     if ($sha -cne $Commit) { throw "$Tag no longer matches $Commit." }
 }
 function Assert-Assets([bool]$Draft) {
-    $release = Invoke-GitHub release view $Tag --repo $Repository --json assets,isDraft,isPrerelease | ConvertFrom-Json
+    $release = Invoke-GitHub release view $Tag --repo $Repository --json 'assets,isDraft,isPrerelease' | ConvertFrom-Json
     if ($release.isDraft -ne $Draft -or $release.isPrerelease -ne [bool]$parsed.Channel -or
         $release.assets.Count -ne 2) { throw "Unexpected release state for $Tag." }
     foreach ($path in $assets) {

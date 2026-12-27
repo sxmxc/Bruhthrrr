@@ -35,6 +35,11 @@ function gh {
             $state.Notes = Get-Content -Raw $args[[array]::IndexOf($args,'--notes-file')+1]
         }
         view {
+            # An unquoted comma list becomes an array that PowerShell expands for native gh.
+            if ($args.Count -ne 7 -or $args[5] -cne '--json' -or
+                $args[6] -isnot [string] -or $args[6] -cne 'assets,isDraft,isPrerelease') {
+                throw 'gh release view expects one comma-separated --json argument.'
+            }
             $files = @(foreach ($file in $state.Args[-2..-1]) {
                 @{name=(Split-Path $file -Leaf); size=(Get-Item $file).Length; state='uploaded'}
             })
