@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-27
+
 - Centered the repaint camera on the Chopper and zoomed in.
 - Cut the tire squeal from the end of the startup and throttle revs.
 - Switched to the Cheetah’s torque curve and tires. The Chopper keeps pulling past 40.
