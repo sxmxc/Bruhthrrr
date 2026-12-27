@@ -29,7 +29,7 @@ At Marco’s, choose **Lighting** to preview xenon headlights, underglow colours
 
 Chassis saves the lighting with the vehicle. On Chassis 1.16.0, Bruhthrrr can colour the beam itself if the game’s old headlight getter is missing. Newer Chassis versions handle the beam themselves.
 
-This beta increases lean and reduces xenon glare. Both changes still need in-game testing. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
+The headlamp lens follows the headlight switch with or without Chassis. This beta still needs in-game testing. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
 
 ## Troubleshooting
 

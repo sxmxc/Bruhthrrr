@@ -19,6 +19,7 @@ internal sealed class Headlamp
     private bool oldOverride, oldEnabled;
     private Light? beam;
     private Color original;
+    private bool dark;
     private string? applied;
     private float nextRead;
 
@@ -44,10 +45,31 @@ internal sealed class Headlamp
 
     internal void Update()
     {
-        if (Time.unscaledTime < nextRead) return;
+        // The stock lens is emissive even when the native beam is off. Follow the
+        // replicated switch immediately, independently of optional tuning previews.
+        if (!bike.lights.HeadlightsOn)
+        {
+            if (dark) return;
+            Restore();
+            if (lens != null)
+            {
+                lens.GetPropertyBlock(stock, slot);
+                lens.GetPropertyBlock(tint, slot);
+                tint.SetColor("_EmissiveColor", new Color(0f, 0f, 0f, 0f));
+                tint.SetFloat("_EmissionIntensity", 0f);
+                lens.SetPropertyBlock(tint, slot);
+            }
+            dark = true;
+            nextRead = 0f;
+            return;
+        }
+        if (dark) Restore();
+
+        var shown = Xenon.Shown;
+        if (shown == null || Time.unscaledTime < nextRead) return;
         nextRead = Time.unscaledTime + .1f;
-        var value = Xenon.Shown!(bike, "xenon");
-        if (string.IsNullOrEmpty(value) || !bike.lights.HeadlightsOn)
+        var value = shown(bike, "xenon");
+        if (string.IsNullOrEmpty(value))
         {
             Restore();
             return;
@@ -105,7 +127,8 @@ internal sealed class Headlamp
             volume.Override = oldOverride;
             volume = null;
         }
-        if (applied != null && lens != null) lens.SetPropertyBlock(stock.isEmpty ? null : stock, slot);
+        if ((dark || applied != null) && lens != null) lens.SetPropertyBlock(stock.isEmpty ? null : stock, slot);
+        dark = false;
         applied = null;
     }
 }

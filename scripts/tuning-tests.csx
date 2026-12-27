@@ -64,6 +64,13 @@ namespace UnityEngine
     {
         public bool isEmpty = true;
         public Color Emission;
+        public float Intensity = 1f;
+        public void SetFloat(string key, float value)
+        {
+            if (key != "_EmissionIntensity") throw new Exception("Unexpected lamp property");
+            Intensity = value;
+            isEmpty = false;
+        }
         public void SetColor(string key, Color color)
         {
             isEmpty = false;
@@ -81,7 +88,12 @@ namespace UnityEngine
         public string name = "Chopper_Handlebars01_LOD0";
         public Material[] sharedMaterials = { new(), new() { name = "Headlight_Round" } };
         public MaterialPropertyBlock? Block;
-        public void GetPropertyBlock(MaterialPropertyBlock value, int slot) => value.isEmpty = Block == null;
+        public void GetPropertyBlock(MaterialPropertyBlock value, int slot)
+        {
+            value.isEmpty = Block == null;
+            value.Intensity = Block?.Intensity ?? 1f;
+            value.Emission = Block?.Emission ?? default;
+        }
         public void SetPropertyBlock(MaterialPropertyBlock? value, int slot)
         {
             if (slot != 1) throw new Exception("Tinted the bars");
@@ -192,6 +204,25 @@ namespace Bruhthrrr
                 throw new Exception("Lighting changed entries, exposed unsupported parts or affected cars");
         }
 
+        private static void CheckStockLamp(LandVehicle bike)
+        {
+            var model = new Transform();
+            var lamp = new Headlamp(bike, model);
+            bike.lights.HeadlightsOn = false;
+            lamp.Update();
+            lamp.Update();
+            if (model.Lens.Block is not { Intensity: 0 } || model.Lens.Block.Emission.maxColorComponent != 0)
+                throw new Exception("Stock lens glowing on a parked bike without Chassis");
+            bike.lights.HeadlightsOn = true;
+            lamp.Update();
+            if (model.Lens.Block != null) throw new Exception("Stock lens did not switch on");
+            bike.lights.HeadlightsOn = false;
+            lamp.Update();
+            lamp.Restore();
+            if (model.Lens.Block != null) throw new Exception("Dark lens survived teardown");
+            bike.lights.HeadlightsOn = true;
+        }
+
         private static void CheckXenon(LandVehicle bike, LandVehicle donor)
         {
             var mods = typeof(TuningTests).Assembly;
@@ -238,13 +269,16 @@ namespace Bruhthrrr
             Preview("FF0000");
             if (light.color.r != 1 || model.Lens.Block == null) throw new Exception("Missing xenon preview");
             bike.lights.HeadlightsOn = false;
-            Preview("FF0000");
-            if (light.color.r != .5f || model.Lens.Block != null || volume.Override || !volume.Enabled)
+            lamp.Update(); // Same timestamp, before the next tuning poll.
+            if (light.color.r != .5f || model.Lens.Block is not { Intensity: 0 } ||
+                model.Lens.Block.Emission.maxColorComponent != 0 || volume.Override || !volume.Enabled)
                 throw new Exception("Headlight switch ignored");
             volume.Override = true;
             volume.Enabled = false;
             bike.lights.HeadlightsOn = true;
-            Preview("FF0000");
+            lamp.Update();
+            if (light.color.r != 1 || model.Lens.Block is not { Intensity: 1, Emission.r: 4 })
+                throw new Exception("Xenon did not light up again immediately");
             Preview(null);
             if (light.color.r != .5f || model.Lens.Block != null || !volume.Override || volume.Enabled)
                 throw new Exception("Preview changed the existing volume override");
@@ -305,6 +339,7 @@ namespace Bruhthrrr
             }
 
             Tuning.Initialize(null, null);
+            CheckStockLamp(bike);
             Check(bike, 1, 1);
             if (Tuning.Enabled || Core.Warnings != 0) throw new Exception("Missing mods must be optional");
 

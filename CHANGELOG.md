@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.1.0-beta.2] - 2026-12-27
+
+- Fixed the Chopper’s headlamp lens glowing with the headlights off. Switching the lights back on restores the stock glow or selected xenon colour. The fix works with or without Chassis.
+
 ## [1.1.0-beta.1] - 2026-12-27
 
 - Increased the Chopper’s lean through ordinary turns, with a new maximum of 34°. Steering, grip and reverse lean are unchanged.

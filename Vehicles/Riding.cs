@@ -25,8 +25,7 @@ internal sealed class Riding
         bike = vehicle;
         audio = new MotorcycleAudio(vehicle);
         model = Motorcycle.Part(bike.transform, Constants.Model);
-        if (Xenon.Shown != null)
-            Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
+        Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
         pivot = Motorcycle.Part(model, "Pivot");
         front = Motorcycle.Part(model, "Wheel_Front");
         rear = Motorcycle.Part(model, "Wheel_Rear");
