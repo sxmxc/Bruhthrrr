@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+- The Chopper turns tighter at low speed and holds its lean through long bends. It banks up to 34° and eases upright when you let go.
+- The headlamp goes dark when you switch it off. Xenon headlights have less glare head-on and still light up the road.
+- On IL2CPP, you can tune the Chopper at [Marco’s Bodyshop](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/tag/v1.5.0) with [Chassis](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/tag/v1.16.0). Open **Lighting** for xenon headlights and underglow. Both mods are optional.
+
+Your saved Chopper stays rideable if you remove both tuning mods and keep Bruhthrrr installed. Gameplay is unchanged from 1.1.0-beta.2.
+
 ## [1.1.0-beta.2] - 2026-12-27
 
 - Fixed the Chopper’s headlamp lens glowing with the headlights off. Switching the lights back on restores the stock glow or selected xenon colour. The fix works with or without Chassis.

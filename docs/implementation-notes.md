@@ -2,46 +2,65 @@
 
 ## Building on Windows
 
-Install Git, PowerShell 7, [just](https://github.com/casey/just), the .NET 10 SDK and the .NET 8 runtime. Run the IL2CPP game with MelonLoader once to generate its wrappers.
+Install Git, PowerShell 7, [just](https://github.com/casey/just), the .NET 10 SDK and the .NET 8 runtime. Use Schedule I **0.4.9f5** for both runtimes.
 
-1. Keep a separate copy of the matching Mono build’s `Managed` folder and the adjacent `globalgamemanagers` file. Both game builds must be 0.4.9f5.
-2. Copy [example.build.props](../example.build.props) to `local.build.props`. Set both loader roots to the game directory and `MonoAssembliesPath` to the separate `Managed` folder. Leave deployment off.
-3. Run `just setup` to restore S1Interop 0.1.0 and prepare editor references. Open `Bruhthrrr.sln` with **DualRuntime / Any CPU**. Edit the shared C# source and run `just build`.
+1. Launch the IL2CPP game once with MelonLoader to generate the wrappers. Keep a separate copy of the matching Mono build’s `Managed` folder and the adjacent `globalgamemanagers` file.
+2. For a new checkout, copy [example.build.props](../example.build.props) to `local.build.props`. Point both loader roots at the game directory and `MonoAssembliesPath` at the separate `Managed` folder. Leave deployment disabled. Keep this file and all game references local.
+3. Run `just setup` to restore S1Interop 0.1.0 and prepare editor references. Open `Bruhthrrr.sln` with **DualRuntime / Any CPU**. Edit the shared C# source and run `just build`. The project uses S1API.Forked 3.3.0.
 
-S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie generated event repairs to one set of wrappers. The mod uses managed S1API lifecycle events, so the project excludes the unused repairs and keeps runtime validation. Revisit that exclusion before adding native event subscriptions or upgrading the compiler.
+S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie generated event repairs to one set of wrappers. The mod subscribes to managed S1API lifecycle events, so the project excludes the unused repairs and keeps runtime validation. Review that exclusion before adding native event subscriptions or upgrading the compiler.
 
-## What gets saved
+## The Chopper prefab
 
-The bikers’ own `Motorbike` is a prop. It has a seat and a scripted burnout, but lacks the controls that drive a player vehicle. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an S1API clone of the Shitbox. The camp can be absent. The clone keeps four hidden wheels on a narrow track for suspension and stability.
+The bikers’ `Motorbike` has a seat and a scripted burnout but lacks player driving controls. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an independent S1API clone of the Shitbox. This works before the bikers arrive in town. Their bikes, dialogue and schedules stay intact.
 
-The Chopper uses the Cheetah’s dry and wet tire settings. Its own copy of the Cheetah torque curve falls to zero at 68 so reverse has a limit too. Gearing scales with mass and wheel radius. The paint shop aligns the rear of every vehicle to the same point, so [RepaintPreview.cs](../Vehicles/RepaintPreview.cs) aims the camera at the bike once the shop opens.
+The clone keeps four hidden wheels on a narrow track. It uses the Cheetah’s dry and wet tyre settings and a copy of its torque curve. The curve drops to zero at 68 to limit reverse speed. Gearing scales with mass and wheel radius.
 
-Keep **`voidmoose_bruhthrrr_chopper`** stable. The game saves that code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so every peer registers the same type at startup.
+The paint shop lines up the rear of every vehicle at the same point. [RepaintPreview.cs](../Vehicles/RepaintPreview.cs) centres the camera on the shorter bike once the shop opens.
+
+## Saves and ownership
+
+Keep **`voidmoose_bruhthrrr_chopper`** stable. Schedule I saves this code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so [Core.cs](../Core.cs) registers the same type on every peer at startup, before looking for optional mods.
+
+Chassis stores upgrades separately. With Chassis absent, the game can still load an owned Chopper and [Tuning.cs](../Vehicles/Tuning.cs) leaves the steering and gearing multipliers at 1. The startup log reports the prefab’s base gearing and top speed. Those numbers alone cannot tell you which upgrades a particular bike has.
 
 ## Jeremy’s menu
 
-[Sales.cs](../Sales.cs) adds one listing on the host after the prefab builds. IL2CPP can show the donor name even when the prefab reports Chopper. [Patches.cs](../Patches.cs) uses the vehicle code in `ModifyChoiceText` and `ModifyDialogueText` to fix the row and confirmation.
+[Sales.cs](../Sales.cs) adds one listing on the host once the save loads and the prefab passes its checks. IL2CPP can show the donor name even when the prefab reports Chopper. [Patches.cs](../Patches.cs) uses the vehicle code in `ModifyChoiceText` and `ModifyDialogueText` to fix the row and confirmation.
 
-`CheckChoice` checks delivery space. `ChoiceCallback` rechecks the balance and space, spawns one owned bike, then charges the buyer. A client cannot confirm delivery before payment, so only the host gets the listing.
+`CheckChoice` checks delivery space. `ChoiceCallback` consumes the selection once, rechecks funds and space, then spawns the bike. The host verifies ownership before charging the buyer. A client cannot confirm delivery before payment, so only the host gets the listing.
 
-## While riding
+## Riding
 
-`LandVehicle.Start` and `OnDestroy` add and remove each bike from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grip coordinates are relative to V1’s steering pivot. Remeasure them if the model changes.
+`LandVehicle.Start` and `OnDestroy` add and remove bikes from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grips are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-The biker’s burnout controller plays one 35-second recording, `BurnoutSFX`. It has no separate idle or driving loop. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and on each throttle press, fading out before the tire squeal. The same source fades before a restart. The car supplies the idle and moving engine sounds. Remote riders’ throttle is estimated from changes in speed.
+The bikers’ `BurnoutSFX` is one 35-second recording. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and each throttle press. It fades out before the tyre squeal and before restarting. The donor supplies the idle and moving engine sounds. Remote throttle presses are estimated from speed changes.
 
-### Cornering and optional lighting
+### Steering and lean
 
-[Cornering.cs](../Vehicles/Cornering.cs) uses road speed, steering demand and observed yaw to bank the visual bike and its rider. Gearing scales the steering curve. It does not change the lean curve. Local input comes from the game while the driver has control. Other peers estimate the turn from replicated steering. The handlebar animation stays within the original grip range. At full input the lean target reaches up to 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h.
+[Cornering.cs](../Vehicles/Cornering.cs) limits steering to 36° at low speed. With stock gearing and steering, that drops to 16° at top speed. Chassis gearing changes where the steering limit falls along the speed range.
 
-On IL2CPP, [LightingMenu.cs](../Vehicles/LightingMenu.cs) filters Marco’s existing entries into a separate Chopper category. Each peer registers the same category. Marco handles purchases, and Chassis owns preview state, saving and synchronization. Keep both DLLs out of the build and packages.
+The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Road speed, input and yaw determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
 
-[Xenon.cs](../Vehicles/Xenon.cs) guards the managed Chassis 1.16.0 xenon step only when the old game getter is missing. A working renderer runs normally. The fallback activates only on the matching missing-method exception for a Chopper. New Chassis versions skip the hook. [Headlamp.cs](../Vehicles/Headlamp.cs) follows the native headlight switch even when parked and without Chassis. The Headlight_Round slot on the cloned handlebars glows by default, so the off state zeros its emission with a property block. Switching on restores the previous block and applies any displayed xenon colour. The fallback also colours the beam and restores its original colour when the preview ends or the lights switch off. While xenon is active the lamp caps lens emission at 4 and overrides the cloned headlight’s volumetric effect. It restores the previous tracker settings with the lens. Spotlight intensity and camera bloom stay untouched.
+## Optional tuning on IL2CPP
+
+`OnLateInitializeMelon` looks for DooDesch’s registered mods. Keep both DLLs out of the build and packages. With Chassis present, the bike reads steering and gearing on mount and every half second while riding.
+
+[LightingMenu.cs](../Vehicles/LightingMenu.cs) builds the Chopper’s **Lighting** menu from Marco’s existing xenon and underglow entries. Each peer registers the category. Reusing the entries preserves Marco’s prices, camera and purchase callbacks. Chassis handles previews, saving and synchronisation. The category filters apply only to the Chopper.
+
+### Headlamp
+
+[Headlamp.cs](../Vehicles/Headlamp.cs) checks the replicated headlight switch every frame, even while parked. The `Headlight_Round` material on the handlebars glows by default. A property block on that slot zeros emission when the switch is off. Turning it on restores the previous block and any selected xenon colour. This works without Chassis.
+
+For xenon, the lens emission is capped at 4 and the lamp’s volumetric cone is disabled to reduce glare. The road light keeps its intensity. Leaving xenon restores the previous settings. Camera bloom and shared materials stay untouched.
+
+[Xenon.cs](../Vehicles/Xenon.cs) hooks the Chassis xenon step only on 1.16.0 when the game lacks `OptimizedLight._Light`. It tries the original step first so a backported fix can run. Only a matching missing-getter exception on a Chopper activates the beam colour fallback. Other versions bypass the hook.
 
 ## Packaging a release
 
-Use `just bump patch alpha` to start a patch prerelease, `just bump alpha` to advance it or `just bump stable` to promote it. Add a dated `## [VERSION] - YYYY-MM-DD` entry to [CHANGELOG.md](../CHANGELOG.md) using the new version.
+1. Start a feature release with `just bump minor alpha` or a fix with `just bump patch alpha`. Use `just bump alpha` or `just bump beta` to advance a prerelease and `just bump stable` to promote it.
+2. Add one dated `## [VERSION] - YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md). Its body becomes the GitHub release notes. For stable releases, cover changes since the last stable version. Update the [README download links](../README.md#install).
+3. Run `just package`. Keep only the two current ZIPs and their two DLLs under `packages/`. Run `just verify` to compare them with a fresh build, then `just ci` for checks that need no game installation. Neither check refreshes the packages.
+4. Run the [manual checks](testing.md) separately. With approval, commit the version, docs and packages together.
 
-Run `just package`, then `just verify`. Include both DLLs and the two matching ZIPs in the release commit. `just ci` checks the packages without a game install.
-
-With release approval, `just release` pushes the branch and annotated tag together. The [GitHub workflow](../.github/workflows/release.yml) checks the tag, changelog and both archives before publishing. Alpha and beta tags produce prereleases. If a push or upload fails, inspect the remote tag and any draft before retrying.
+Publication is a separate step. With release approval, `just release` pushes the branch and annotated tag together. The [GitHub workflow](../.github/workflows/release.yml) checks the tag, changelog and both archives before publishing. Alpha and beta tags produce prereleases. If a push or upload fails, inspect the remote tag and any draft before retrying.

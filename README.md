@@ -1,44 +1,55 @@
 # Bruhthrrr
 
-Buy the bikers’ Chopper from **Jeremy at Hyland Auto** for **$7,500**. It seats one, has no trunk and uses the usual vehicle controls. You can repaint the tank and rear mudguard at the paint shop.
+![Bruhthrrr motorcycle banner](media/bruhthrrr-nexus-banner.png)
 
-**Back up your save first.** If you remove the mod and save again, the game can drop your bike from the save. To uninstall safely, restore a save from before you bought it.
+Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
+
+**New in 1.1.0** — tighter low-speed turns, a lean that lasts through the bend, and optional tuning at [Marco’s Bodyshop](#optional-tuning-on-il2cpp). The headlamp finally goes dark when you switch it off.
 
 ## Install
 
-Bruhthrrr targets **Schedule I 0.4.9f5**. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (built with 0.7.5) and [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0). Extract the whole S1API archive beside `Schedule I.exe`, including `Plugins` and `UserLibs`.
+**Back up your save before buying a Chopper.** Keep Bruhthrrr installed while you own one. Saving without it can remove the bike from your save. To uninstall safely, restore a save from before you bought it.
 
-Choose one ZIP from [packages](packages/) and extract it beside `Schedule I.exe`. If you’re updating, remove the old Bruhthrrr DLL from `Mods` first.
+1. For **Schedule I 0.4.9f5**, install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (0.7.5) and [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0). Extract the entire S1API archive beside `Schedule I.exe`, including `Plugins` and `UserLibs`.
+2. If you’re updating, remove the old Bruhthrrr DLL from `Mods`. This includes the beta.
+3. Pick **one** ZIP for your Steam branch and extract it beside `Schedule I.exe`.
 
-| Steam branch | ZIP ending |
+| Steam branch | Download |
 | --- | --- |
-| Default | `-Il2cpp.zip` |
-| Alternate | `-Mono.zip` |
+| Default (IL2CPP) | [Bruhthrrr-1.1.0-Il2cpp.zip](packages/Bruhthrrr-1.1.0-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.1.0-Mono.zip](packages/Bruhthrrr-1.1.0-Mono.zip) |
 
-## At the dealership
+## Buy and ride
 
-Ask Jeremy to buy a vehicle. **Chopper ($7,500)** should be between Shitbox and Veeper. Jeremy checks your online balance even if you plan to pay cash. If the delivery area is full, move a vehicle out of the way.
+Ask Jeremy to buy a vehicle. Look for **Chopper** between Shitbox and Veeper. Jeremy checks your online balance even if you plan to pay cash. If the lot is full, clear a delivery space first.
 
-In co-op, only the host can buy a bike. Everyone needs the same mods in the same load order. Co-op is still experimental.
+Use the usual driving controls. Hold a turn and the bike leans with you, up to 34° at speed. Let go and it eases upright. Press **H** to toggle the headlight. The regular paint shop can repaint the tank and rear mudguard.
+
+**Co-op is experimental.** Only the host can buy a Chopper. Everyone needs the same mods in the same load order.
+
+<p align="center">
+  <img src="media/hyland-auto-chopper-listing.png" width="40%" alt="Jeremy’s vehicle list with the $7,500 Chopper selected">
+  <img src="media/chopper-rider-at-gas-mart-in-rain.png" width="57%" alt="Rider on a Chopper outside Gas Mart in the rain">
+</p>
 
 ## Optional tuning on IL2CPP
 
-The Chopper runs with its usual requirements. For tuning, this beta targets [Chassis 1.16.0](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/tag/v1.16.0) and [Marco’s Bodyshop 1.5.0](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/tag/v1.5.0). Follow each mod’s installation instructions for its dependencies. Chassis alone supplies the tuning system. Marco adds the garage menu.
+You can buy, ride and repaint the Chopper without either tuning mod. For the garage menu, install [Chassis 1.16.0](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/tag/v1.16.0) and [Marco’s Bodyshop 1.5.0](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/tag/v1.5.0) with their dependencies.
 
-At Marco’s, choose **Lighting** to preview xenon headlights, underglow colours and placement. The Chopper uses this menu in place of Lights & Looks. Rim colour, window tint, tyre smoke, ride height, hydraulics, suspension, trunk and nitro stay hidden. You can still tune the engine, brakes, transmission, turbo, steering, weight, grip or drift tires, paint and horn.
+- Open **Lighting** to preview xenon headlights and pick the colour and placement of the underglow. Choose **Stock** to undo an upgrade.
+- Tune the engine, brakes, transmission, turbo, steering and weight. You can also change the paint and horn.
+- **Tyres** offers grip and drift settings. The wheels keep their original look. Rim colour, window tint, tyre smoke, ride height, suspension, hydraulics, trunk and nitro are hidden on the Chopper.
 
-Chassis saves the lighting with the vehicle. On Chassis 1.16.0, Bruhthrrr can colour the beam itself if the game’s old headlight getter is missing. Newer Chassis versions handle the beam themselves.
+| Engine Tune 3 | Orange underglow preview |
+| --- | --- |
+| ![Marco’s engine menu with Engine Tune 3 installed](media/marcos-bodyshop-chopper-engine-tune-3.png) | ![Orange neon under the Chopper at Marco’s](media/marcos-bodyshop-chopper-orange-underglow.png) |
 
-The headlamp lens follows the headlight switch with or without Chassis. This beta still needs in-game testing. Use a copy of your save and follow the [three-stage test](docs/testing.md#optional-tuning-on-il2cpp).
+**Removing the tuning mods?** Keep Bruhthrrr installed. Your saved Chopper stays rideable without Marco’s and Chassis. Chassis saves upgrades separately, so back up your save first if you want to keep your setup.
 
 ## Troubleshooting
 
-Search `MelonLoader/Latest.log` for `[Bruhthrrr]`. You should see registration at launch, the listing after the save loads, and messages when you mount and first hit the gas. For steering, lean and rev diagnostics, set `DebugLogs = true` under `[Bruhthrrr]` in `UserData/MelonPreferences.cfg` and restart.
+If the bike is missing from Jeremy’s list, check that you’re hosting and have the right DLL for your branch. Search `MelonLoader/Latest.log` for `[Bruhthrrr]`. Look for `Registered Chopper` at startup and `Added Chopper` after loading the save.
 
-If you report a problem, include those lines, your Steam branch and whether you were playing solo, hosting or joining.
+For steering, lean and rev details, set `DebugLogs = true` under `[Bruhthrrr]` in `UserData/MelonPreferences.cfg` and restart. If you report a problem, include the relevant log lines, your Steam branch, any tuning mods and whether you were playing solo, hosting or joining.
 
-## Building from source
-
-[Set up the game references](docs/implementation-notes.md#building-on-windows), then run `just setup` and `just build`. Use `just package` to update both downloads and `just verify` to compare them with a fresh build. Neither installs the mod.
-
-[How the bike works](docs/implementation-notes.md) · [In-game checks](docs/testing.md) · [Changelog](CHANGELOG.md)
+[Build from source](docs/implementation-notes.md#building-on-windows) · [How the bike works](docs/implementation-notes.md#the-chopper-prefab) · [In-game checks](docs/testing.md) · [Changelog](CHANGELOG.md)

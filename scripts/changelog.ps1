@@ -25,11 +25,11 @@ $(Get-ReleaseNotes $Version)
 
 ## Installation
 
-Target game build is Schedule I 0.4.9. Back up your save before using a new vehicle type.
+This build targets Schedule I 0.4.9f5. Back up your save before buying a Chopper.
 
-1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (development loader 0.7.5).
-2. Extract [S1API.Forked $ApiVersion](https://github.com/ifBars/S1API/releases/tag/v$ApiVersion) including Plugins and UserLibs. IL2CPP needs S1Interop.Runtime.dll.
-3. Extract **one** ZIP into the directory containing Schedule I.exe.
+1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (tested with 0.7.5).
+2. Extract all of [S1API.Forked $ApiVersion](https://github.com/ifBars/S1API/releases/tag/v$ApiVersion) beside Schedule I.exe, including Plugins and UserLibs. IL2CPP needs S1Interop.Runtime.dll.
+3. Remove any previous Bruhthrrr DLL from Mods. Extract **one** ZIP from the table below beside Schedule I.exe.
 
 | Steam branch | Download |
 | --- | --- |
