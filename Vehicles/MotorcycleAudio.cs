@@ -26,6 +26,7 @@ internal sealed class MotorcycleAudio
         layer.loop = false;
         layer.clip = audio.clip;
         layer.spatialBlend = 1f;
+        layer.dopplerLevel = 0f;
         layer.minDistance = 3f;
         layer.maxDistance = 48f;
         child.name = RevName;
@@ -41,6 +42,8 @@ internal sealed class MotorcycleAudio
             rev = child.GetComponent<AudioSourceController>();
             rev.VolumeMultiplier = 0f;
             rev.SetBaseVolume(.27f);
+            rev._randomizePitch = false;
+            rev.SetBasePitch(1f);
             // VehicleSound still starts its idle and driving loops on ignition.
             sound.EngineStartSource.SetBaseVolume(0f);
         }
@@ -66,6 +69,8 @@ internal sealed class MotorcycleAudio
         if (trigger != Rev.None)
         {
             rev.Play();
+            // Enforce the cutoff on the audio clock even if the next frame stalls.
+            rev._audioSource.SetScheduledEndTime(AudioSettings.dspTime + EngineEnvelope.Duration);
             playing = true;
             if (trigger == Rev.Startup) loggedThrottle = false;
             if (bike.LocalPlayerIsDriver && (trigger == Rev.Startup || !loggedThrottle))

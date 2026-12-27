@@ -5,6 +5,27 @@ public static class AudioTests
         foreach (int fps in new[] { 20, 60, 144 })
         {
             float dt = 1f / fps;
+            // Check both playback paths at the highest local pitch.
+            foreach (float throttle in new[] { 0f, 1f })
+            {
+                var crop = new EngineEnvelope();
+                crop.Step(dt, true, true, 0, 0, false);
+                if (throttle > 0)
+                {
+                    for (int i = 0; i < fps; i++) crop.Step(dt, true, true, 0, 60, false);
+                    if (crop.Step(dt, true, true, 1, 60, false) != Rev.Throttle)
+                        throw new Exception("Missing high speed rev");
+                }
+                for (int i = 1; i <= fps; i++)
+                {
+                    crop.Step(dt, true, true, throttle, 60, false);
+                    if (i == (int)(.67f * fps) && (crop.Gain <= 0 || crop.Gain >= 1))
+                        throw new Exception("Missing fade before tire squeal");
+                    if (i * dt * 1.07f >= .9f && crop.Gain > 0)
+                        throw new Exception($"Tire squeal audible at {fps} fps");
+                }
+            }
+
             var engine = new EngineEnvelope();
             var other = new EngineEnvelope();
             Rev Drive(float throttle, float speed = 0, bool brake = false) =>

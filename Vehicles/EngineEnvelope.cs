@@ -9,7 +9,9 @@ internal sealed class EngineEnvelope
     private bool running, pressed;
     private float previousSpeed, acceleration, remoteDelay;
     private Rev pending;
-    private float remaining, minimum;
+    // BurnoutSFX develops a tire squeal around 0.9 s. Leave room for pitch up to 1.07.
+    internal const float Duration = .8f;
+    private float remaining;
 
     internal bool Resting => !running && Load <= 0 && Gain <= 0;
     internal float Load { get; private set; }
@@ -31,7 +33,6 @@ internal sealed class EngineEnvelope
         Load = Approach(Load, demand, dt * (demand > Load ? 5f : 3f));
 
         remaining -= dt;
-        minimum -= dt;
         remoteDelay -= dt;
         if (demand <= .05f) pressed = false;
         bool press = !pressed && demand >= (local ? .1f : .45f);
@@ -41,7 +42,7 @@ internal sealed class EngineEnvelope
         else if (stopping)
         {
             pending = Rev.None;
-            remaining = minimum = 0;
+            remaining = 0;
         }
         else if (press && (local || remoteDelay <= 0)) pending = Rev.Throttle;
 
@@ -56,14 +57,12 @@ internal sealed class EngineEnvelope
             var trigger = pending;
             pending = Rev.None;
             remoteDelay = 2f;
-            remaining = trigger == Rev.Startup ? 1.55f : 2.2f;
-            minimum = trigger == Rev.Startup ? remaining : .8f;
+            remaining = Duration;
             Gain = Math.Min(1f, dt * 8f);
             return trigger;
         }
 
-        if (!pressed && minimum <= 0) remaining = 0;
-        float target = Math.Clamp(remaining / .45f, 0f, 1f);
+        float target = Math.Clamp(remaining / .25f, 0f, 1f);
         Gain = Approach(Gain, target, dt * (target > Gain ? 8f : 4f));
         return Rev.None;
     }
