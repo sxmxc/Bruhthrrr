@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.1.0-beta.1] - 2026-12-27
+
+- Increased the Chopper’s lean through ordinary turns, with a new maximum of 34°. Steering, grip and reverse lean are unchanged.
+- Reduced xenon lens brightness and disabled the visible cone of light in the air while xenon is active to reduce head-on glare. The headlight still illuminates the road. Switching back to stock restores the original effect.
+
 ## [1.1.0-alpha.2] - 2026-12-27
 
 - Hold a turn to maintain the Chopper’s lean. The bike banks up to 26°, eases upright on release and leans very little in reverse. Low-speed steering lock is now 36°.

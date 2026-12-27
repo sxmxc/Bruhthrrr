@@ -1,4 +1,5 @@
 using System;
+using ScheduleOne.Lighting;
 using ScheduleOne.Vehicles;
 using UnityEngine;
 
@@ -12,7 +13,10 @@ internal sealed class Headlamp
     private readonly MeshRenderer? lens;
     private readonly int slot;
     private readonly MaterialPropertyBlock stock = new(), tint = new();
+    private const float MaxLensEmission = 4f;
     private readonly float intensity;
+    private VolumetricLightTracker? volume;
+    private bool oldOverride, oldEnabled;
     private Light? beam;
     private Color original;
     private string? applied;
@@ -30,7 +34,8 @@ internal sealed class Headlamp
                 var material = materials[slot];
                 if (!material || !material.name.StartsWith("Headlight_Round", StringComparison.Ordinal)) continue;
                 lens = renderer;
-                intensity = material.GetColor("_EmissiveColor").maxColorComponent;
+                // The stock HDR peak is about 63. Keep the lens below that without dimming the road.
+                intensity = Math.Min(MaxLensEmission, material.GetColor("_EmissiveColor").maxColorComponent);
                 return;
             }
         }
@@ -54,6 +59,19 @@ internal sealed class Headlamp
             return;
         }
 
+        // The car's volumetric cone can fill the camera when viewed head-on. The tracker
+        // controls only the atmospheric effect, independently of the actual spotlight.
+        if (applied == null)
+        {
+            volume = bike.lights.headLightSources[0].GetComponent<VolumetricLightTracker>();
+            if (volume != null)
+            {
+                oldOverride = volume.Override;
+                oldEnabled = volume.Enabled;
+                volume.Override = true;
+                volume.Enabled = false;
+            }
+        }
         if (Xenon.NeedsBeam)
         {
             if (beam == null)
@@ -81,6 +99,12 @@ internal sealed class Headlamp
     {
         if (beam != null) beam.color = original;
         beam = null;
+        if (volume != null)
+        {
+            volume.Enabled = oldEnabled;
+            volume.Override = oldOverride;
+            volume = null;
+        }
         if (applied != null && lens != null) lens.SetPropertyBlock(stock.isEmpty ? null : stock, slot);
         applied = null;
     }

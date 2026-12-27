@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Bruhthrrr.Utils;
 using ScheduleOne.Vehicles;
+using ScheduleOne.Lighting;
 using MarcosBodyshop.Api;
 using UnityEngine;
 
@@ -16,6 +17,14 @@ namespace ScheduleOne.Vehicles
         public readonly Lamps lights = new();
         public string VehicleCode = "";
         public static implicit operator bool(LandVehicle? v) => v != null;
+    }
+}
+
+namespace ScheduleOne.Lighting
+{
+    public class VolumetricLightTracker
+    {
+        public bool Override, Enabled = true;
     }
 }
 
@@ -35,7 +44,8 @@ namespace UnityEngine
     public class Light
     {
         public Color color = new(.5f, 1, 1, 1);
-        public T GetComponent<T>() => (T)(object)this;
+        public VolumetricLightTracker? Volume = new();
+        public T GetComponent<T>() => typeof(T) == typeof(VolumetricLightTracker) ? (T)(object)Volume! : (T)(object)this;
         public static implicit operator bool(Light? value) => value != null;
     }
     public readonly record struct Color(float r, float g, float b, float a)
@@ -46,14 +56,19 @@ namespace UnityEngine
     {
         public static bool TryParseHtmlString(string text, out Color result)
         {
-            result = new Color(1, 0, 0, 1);
-            return text == "#FF0000";
+            result = text == "#FF8A2A" ? new Color(1, .54f, .16f, 1) : new Color(1, 0, 0, 1);
+            return text == "#FF0000" || text == "#FF8A2A";
         }
     }
     public class MaterialPropertyBlock
     {
         public bool isEmpty = true;
-        public void SetColor(string key, Color color) => isEmpty = false;
+        public Color Emission;
+        public void SetColor(string key, Color color)
+        {
+            isEmpty = false;
+            if (key == "_EmissiveColor") Emission = color;
+        }
     }
     public class Material
     {
@@ -200,8 +215,14 @@ namespace Bruhthrrr
             }
             Preview("FF0000");
             if (model.Lens.Block == null || light.color.r != .5f) throw new Exception("Overrode upstream beam");
+            var volume = light.Volume!;
+            Preview("FF8A2A");
+            var glow = model.Lens.Block.Emission;
+            if (glow.r != 4 || glow.g < 2 || glow.b >= 1 || !volume.Override || volume.Enabled)
+                throw new Exception("Orange preview failed to limit glare");
             Preview(null);
-            if (model.Lens.Block != null) throw new Exception("Stock lens not restored");
+            if (model.Lens.Block != null || volume.Override || !volume.Enabled)
+                throw new Exception("Stock lens or volume not restored after changing preview");
             int calls = 0;
             Step(() => calls++);
             if (calls != 1 || Xenon.NeedsBeam) throw new Exception("Overrode a working renderer");
@@ -218,11 +239,20 @@ namespace Bruhthrrr
             if (light.color.r != 1 || model.Lens.Block == null) throw new Exception("Missing xenon preview");
             bike.lights.HeadlightsOn = false;
             Preview("FF0000");
-            if (light.color.r != .5f || model.Lens.Block != null) throw new Exception("Headlight switch ignored");
+            if (light.color.r != .5f || model.Lens.Block != null || volume.Override || !volume.Enabled)
+                throw new Exception("Headlight switch ignored");
+            volume.Override = true;
+            volume.Enabled = false;
             bike.lights.HeadlightsOn = true;
             Preview("FF0000");
             Preview(null);
-            if (light.color.r != .5f || model.Lens.Block != null) throw new Exception("Preview not restored");
+            if (light.color.r != .5f || model.Lens.Block != null || !volume.Override || volume.Enabled)
+                throw new Exception("Preview changed the existing volume override");
+            light.Volume = null;
+            Preview("FF8A2A");
+            if (light.color.g != .54f) throw new Exception("Missing volume affected road light");
+            lamp.Restore();
+            if (light.color.r != .5f || model.Lens.Block != null) throw new Exception("Lamp teardown failed");
             car.V = donor;
             Step(() => calls++);
             if (calls != 2) throw new Exception("Affected a donor light");
@@ -243,14 +273,17 @@ namespace Bruhthrrr
                 }
                 Hold(1, 0, 1);
                 if (turn.Lean != 0) throw new Exception("Leaned at rest");
+                Hold(2, 20, 1);
+                if (Math.Abs(turn.Lean + 16) > .01) throw new Exception("City-speed lean");
+                Hold(2, 0, 0);
                 Hold(.4f, 40, 1);
-                if (turn.Lean > -19 || turn.Lean <= -21) throw new Exception("Lean entry timing");
+                if (turn.Lean > -26 || turn.Lean <= -28) throw new Exception("Lean entry timing");
                 Hold(4, 40, 1);
-                if (Math.Abs(turn.Lean + 21) > .01) throw new Exception("Stopped leaning during turn");
+                if (Math.Abs(turn.Lean + 28) > .01) throw new Exception("Stopped leaning during turn");
                 Hold(.1f, 40, 0);
                 if (turn.Lean > -12) throw new Exception("Snapped upright");
                 Hold(1, 70, -1);
-                if (turn.Lean < 25.9 || turn.Lean > 26) throw new Exception("Reversal or lean limit");
+                if (turn.Lean < 33.9 || turn.Lean > 34) throw new Exception("Reversal or lean limit");
                 Hold(2, 0, -1);
                 if (turn.Lean != 0) throw new Exception("Did not recover at stop");
                 Hold(1, -20, 1);

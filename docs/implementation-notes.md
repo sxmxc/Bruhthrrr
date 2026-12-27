@@ -32,11 +32,11 @@ The biker’s burnout controller plays one 35-second recording, `BurnoutSFX`. It
 
 ### Cornering and optional lighting
 
-[Cornering.cs](../Vehicles/Cornering.cs) uses road speed, steering demand and observed yaw to bank the visual bike and its rider. Gearing scales the steering curve. It does not change the lean curve. Local input comes from the game while the driver has control. Other peers estimate the turn from replicated steering. The handlebar animation stays within the original grip range.
+[Cornering.cs](../Vehicles/Cornering.cs) uses road speed, steering demand and observed yaw to bank the visual bike and its rider. Gearing scales the steering curve. It does not change the lean curve. Local input comes from the game while the driver has control. Other peers estimate the turn from replicated steering. The handlebar animation stays within the original grip range. At full input the lean target reaches up to 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h.
 
 On IL2CPP, [LightingMenu.cs](../Vehicles/LightingMenu.cs) filters Marco’s existing entries into a separate Chopper category. Each peer registers the same category. Marco handles purchases, and Chassis owns preview state, saving and synchronization. Keep both DLLs out of the build and packages.
 
-[Xenon.cs](../Vehicles/Xenon.cs) guards the managed Chassis 1.16.0 xenon step only when the old game getter is missing. A working renderer runs normally. The fallback activates only on the matching missing-method exception for a Chopper. New Chassis versions skip the hook. [Headlamp.cs](../Vehicles/Headlamp.cs) reads the displayed colour even when parked and tints the Headlight_Round material slot on the cloned handlebars with a property block. The fallback also colours the beam and restores its original colour when the preview ends or the lights switch off.
+[Xenon.cs](../Vehicles/Xenon.cs) guards the managed Chassis 1.16.0 xenon step only when the old game getter is missing. A working renderer runs normally. The fallback activates only on the matching missing-method exception for a Chopper. New Chassis versions skip the hook. [Headlamp.cs](../Vehicles/Headlamp.cs) reads the displayed colour even when parked and tints the Headlight_Round material slot on the cloned handlebars with a property block. The fallback also colours the beam and restores its original colour when the preview ends or the lights switch off. While xenon is active the lamp caps lens emission at 4 and overrides the cloned headlight’s volumetric effect. It restores the previous tracker settings with the lens. Spotlight intensity and camera bloom stay untouched.
 
 ## Packaging a release
 

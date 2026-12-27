@@ -21,8 +21,9 @@ internal sealed class Cornering
         if (dt <= 0f) return;
         // Road speed, independent of the transmission. Fade to upright at a stop.
         float kph = Math.Abs(speed);
-        float bank = kph <= 20f ? .6f * kph :
-            kph <= 40f ? 12f + .45f * (kph - 20f) : 21f + .25f * (kph - 40f);
+        // Reach 16 degrees at 20 km/h, 28 at 40, then taper to full lean at 60.
+        float bank = kph <= 20f ? .8f * kph :
+            kph <= 40f ? 16f + .6f * (kph - 20f) : 28f + .3f * (kph - 40f);
         bank = Math.Min(bank, speed < 0f ? 3f : Constants.MaxLean);
 
         // A sustained steering command holds the lean even as the front wheels self-centre.
