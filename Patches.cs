@@ -1,7 +1,8 @@
 using Bruhthrrr.Utils;
 using HarmonyLib;
-using ScheduleOne.Money;
 using ScheduleOne.Dialogue;
+using ScheduleOne.Money;
+using ScheduleOne.UI;
 using ScheduleOne.Vehicles;
 
 namespace Bruhthrrr;
@@ -25,7 +26,12 @@ internal static class Patches
         Hook(typeof(DialogueHandler_VehicleSalesman), "ModifyChoiceText", nameof(ModelName), false);
         Hook(typeof(DialogueHandler_VehicleSalesman), "ModifyDialogueText", nameof(Confirmation), true);
         Ready = true;
+        Core.Guard("Repaint preview hook", () =>
+            Hook(typeof(VehicleModMenu), "Open", nameof(Repaint), false));
     }
+
+    private static void Repaint(VehicleModMenu __instance, LandVehicle __0) =>
+        RepaintPreview.Pending = __0 && __0.VehicleCode == Constants.Code ? __instance : null;
 
     private static void Started(LandVehicle __instance)
     {

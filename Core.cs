@@ -39,11 +39,16 @@ public sealed class Core : MelonMod
     private static void Reset()
     {
         warnings.Clear();
+        RepaintPreview.Pending = null;
         Guard("World cleanup", Sales.Reset);
         Guard("Rider cleanup", Riding.Reset);
     }
 
-    public override void OnLateUpdate() => Riding.Update();
+    public override void OnLateUpdate()
+    {
+        Riding.Update();
+        if (RepaintPreview.Pending != null) Core.Guard("Repaint preview", RepaintPreview.Frame);
+    }
 
     public override void OnDeinitializeMelon()
     {
