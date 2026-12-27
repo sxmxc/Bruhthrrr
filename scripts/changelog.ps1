@@ -1,0 +1,39 @@
+function Read-ReleaseTag([string]$Tag, [string]$Version) {
+    $parsed = Read-Version $Version
+    if ($Tag -cne "v$Version") { throw "Tag '$Tag' does not match v$Version." }
+    $parsed
+}
+
+function Get-ReleaseNotes([string]$Version, [string]$Path = "$PSScriptRoot/../CHANGELOG.md") {
+    $null = Read-Version $Version
+    $sections = (Get-Content -Raw -LiteralPath $Path) -csplit '(?m)^##[ \t]+'
+    $heading = '\A\[' + [regex]::Escape($Version) + '\](?=\s|\z)'
+    $entries = @($sections | Select-Object -Skip 1 | Where-Object { $_ -cmatch $heading })
+    if ($entries.Count -ne 1) { throw "Expected one [$Version] section in $Path." }
+    $title, $body = $entries[0] -split '\r?\n', 2
+    if ($title -cnotmatch ' - (\d{4}-\d{2}-\d{2})$') { throw "Missing ISO date for $Version." }
+    $null = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+    if ([string]::IsNullOrWhiteSpace($body)) { throw "Empty changelog for $Version." }
+    $body.Trim()
+}
+
+function Format-ReleaseNotes($Version, $ApiVersion) {
+    @"
+## What's changed
+
+$(Get-ReleaseNotes $Version)
+
+## Installation
+
+Target game build is Schedule I 0.4.9. Back up your save before using a new vehicle type.
+
+1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (development loader 0.7.5).
+2. Extract [S1API.Forked $ApiVersion](https://github.com/ifBars/S1API/releases/tag/v$ApiVersion) including Plugins and UserLibs. IL2CPP needs S1Interop.Runtime.dll.
+3. Extract **one** ZIP into the directory containing Schedule I.exe.
+
+| Steam branch | Download |
+| --- | --- |
+| Default (IL2CPP) | Bruhthrrr-$Version-Il2cpp.zip |
+| Alternate (Mono) | Bruhthrrr-$Version-Mono.zip |
+"@
+}
