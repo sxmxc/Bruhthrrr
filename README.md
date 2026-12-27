@@ -6,7 +6,7 @@ Buy the bikers’ Chopper from **Jeremy at Hyland Auto** for **$7,500**. It seat
 
 ## Install
 
-This alpha targets **Schedule I 0.4.9f5**. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (built with 0.7.5) and [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0). Extract the whole S1API archive beside `Schedule I.exe`, including `Plugins` and `UserLibs`.
+Bruhthrrr targets **Schedule I 0.4.9f5**. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (built with 0.7.5) and [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0). Extract the whole S1API archive beside `Schedule I.exe`, including `Plugins` and `UserLibs`.
 
 Choose one ZIP from [packages](packages/) and extract it beside `Schedule I.exe`. If you’re updating, remove the old Bruhthrrr DLL from `Mods` first.
 

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+Buy the Chopper from Jeremy at Hyland Auto for $7,500. It seats one, uses the Cheetah’s tires and torque curve, and revs on startup and when you hit the gas. The paint shop can repaint the tank and rear mudguard.
+
+Gameplay is unchanged from 0.1.0-alpha.3. Co-op is still experimental, and only the host can buy a bike.
+
 ## [0.1.0-alpha.3] - 2026-12-27
 
 - Centered the repaint camera on the Chopper and zoomed in.
