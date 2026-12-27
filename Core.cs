@@ -11,10 +11,12 @@ namespace Bruhthrrr;
 public sealed class Core : MelonMod
 {
     private static MelonPreferences_Entry<bool>? debug;
+    private static MelonLogger.Instance? logger;
     private static readonly HashSet<string> warnings = new();
 
     public override void OnInitializeMelon()
     {
+        logger = LoggerInstance;
         debug = MelonPreferences.CreateCategory(Constants.ModName)
             .CreateEntry("DebugLogs", false, "Enable Debug Logs");
         GameLifecycle.OnPreSceneChange += Reset;
@@ -27,9 +29,10 @@ public sealed class Core : MelonMod
                 Code = Constants.Code, BaseCode = Constants.Donor, Name = Constants.Name,
                 Price = Constants.Price, TopSpeed = Constants.TopSpeed, OnBuild = Motorcycle.Build
             })) throw new InvalidOperationException("S1API rejected the Chopper type.");
-            Trace("Registered Chopper through S1API. Only managed lifecycle events are subscribed.");
+            Log($"Registered Chopper with S1API. DebugLogs={debug.Value}.");
         });
         Guard("Dealership and rider hooks", () => Patches.Install(HarmonyInstance));
+        if (Patches.Ready) Log("Hyland Auto and rider hooks installed.");
     }
 
     private static void Loaded() => Guard("Hyland Auto listing", Sales.Open);
@@ -50,9 +53,13 @@ public sealed class Core : MelonMod
         Reset();
     }
 
+    internal static void Log(string text) => logger?.Msg(text);
+
+    internal static bool DebugEnabled => debug?.Value == true;
+
     internal static void Trace(string text)
     {
-        if (debug?.Value == true) MelonLogger.Msg(text);
+        if (DebugEnabled) Log(text);
     }
 
     internal static void Guard(string context, Action action)
@@ -63,6 +70,6 @@ public sealed class Core : MelonMod
 
     internal static void Warn(string context, Exception ex)
     {
-        if (warnings.Add(context)) MelonLogger.Warning($"{context}: {ex}");
+        if (warnings.Add(context)) logger?.Warning($"{context}: {ex}");
     }
 }

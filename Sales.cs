@@ -16,7 +16,12 @@ internal static class Sales
 
     internal static void Open()
     {
-        if (!Patches.Ready || !FishNet.InstanceFinder.IsServer) return;
+        if (!Patches.Ready) return;
+        if (!FishNet.InstanceFinder.IsServer)
+        {
+            Core.Log("Joined as a client. Only the host can buy a Chopper.");
+            return;
+        }
         var manager = NetworkSingleton<VehicleManager>.Instance;
         var prefab = manager.GetVehiclePrefab(Constants.Code);
         if (!prefab || prefab != Motorcycle.Template || prefab.VehiclePrice != Constants.Price ||
@@ -31,7 +36,7 @@ internal static class Sales
             if (stock[i].vehicleCode == Constants.Code) return;
         listing = new Jeremy.DealershipListing { vehicleCode = Constants.Code };
         stock.Add(listing);
-        Core.Trace($"Jeremy now lists {listing.VehicleName} for {listing.Price} on the host.");
+        Core.Log($"Added {Constants.Name} ({MoneyManager.FormatAmount(listing.Price)}) to Hyland Auto.");
     }
 
     internal static void Reset()
@@ -90,7 +95,7 @@ internal static class Sales
         if (point == null || !FishNet.InstanceFinder.IsServer || !prefab || prefab != Motorcycle.Template ||
             prefab.VehiclePrice != Constants.Price || (cash ? money.cashBalance : money.onlineBalance) < Constants.Price)
         {
-            Core.Trace("Purchase cancelled on final balance, authority or delivery check.");
+            Core.Log("Purchase cancelled on final balance, authority or delivery check.");
             return;
         }
         var bike = manager.SpawnAndReturnVehicle(Constants.Code, point.position, point.rotation, true);
@@ -110,6 +115,6 @@ internal static class Sales
             throw;
         }
         money.PlayCashSound();
-        Core.Trace($"Purchased one Chopper at {point.position}, cash={cash}.");
+        Core.Log($"Purchased one Chopper at {point.position}, cash={cash}.");
     }
 }

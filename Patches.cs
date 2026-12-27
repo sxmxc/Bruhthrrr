@@ -1,4 +1,6 @@
+using Bruhthrrr.Utils;
 using HarmonyLib;
+using ScheduleOne.Money;
 using ScheduleOne.Dialogue;
 using ScheduleOne.Vehicles;
 
@@ -20,23 +22,39 @@ internal static class Patches
         Hook(typeof(LandVehicle), "OnDestroy", nameof(Destroying), true);
         Hook(typeof(DialogueHandler_VehicleSalesman), "ChoiceCallback", nameof(Choice), true);
         Hook(typeof(DialogueHandler_VehicleSalesman), "CheckChoice", nameof(Check), false);
+        Hook(typeof(DialogueHandler_VehicleSalesman), "ModifyChoiceText", nameof(ModelName), false);
+        Hook(typeof(DialogueHandler_VehicleSalesman), "ModifyDialogueText", nameof(Confirmation), true);
         Ready = true;
     }
 
     private static void Started(LandVehicle __instance)
     {
-        if (__instance.VehicleCode == Utils.Constants.Code)
+        if (__instance.VehicleCode == Constants.Code)
             Core.Guard("Motorcycle presentation", () => Riding.Add(__instance));
     }
 
     private static void Destroying(LandVehicle __instance)
     {
-        if (__instance.VehicleCode == Utils.Constants.Code)
+        if (__instance.VehicleCode == Constants.Code)
             Core.Guard("Motorcycle teardown", () => Riding.Remove(__instance));
     }
 
     private static bool Choice(DialogueHandler_VehicleSalesman __instance, string __0) =>
         Sales.Choose(__instance, __0);
+
+    // Native dialogue can still use the donor's localized name on IL2CPP.
+    private static void ModelName(string __0, ref string __result)
+    {
+        if (__0 != Constants.Code) return;
+        Core.Trace($"Hyland Auto generated '{__result}' for {__0}.");
+        __result = $"{Constants.Name} <color=#19BEF0>({MoneyManager.FormatAmount(Constants.Price)})</color>";
+    }
+
+    private static void Confirmation(DialogueHandler_VehicleSalesman __instance, string __0, ref string __1)
+    {
+        if (__0 == "CONFIRM" && __instance._selectedVehicle?.vehicleCode == Constants.Code)
+            __1 = __1.Replace("{Vehicle}", Constants.Name);
+    }
 
     private static void Check(DialogueHandler_VehicleSalesman __instance, string __0, ref string __1, ref bool __result)
     {
