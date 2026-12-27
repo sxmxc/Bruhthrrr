@@ -162,6 +162,10 @@
       <HintPath>$(MonoAssembliesPath)\Assembly-CSharp-firstpass.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="RootMotion">
+      <HintPath>$(MonoAssembliesPath)\RootMotion.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup Label="CommonIl2CppUnityReferences" Condition="'$(Configuration)' == 'Il2cpp' and '$(Il2CppAssembliesPath)' != '' and '$(_CompilerBuild)' != 'true'">
@@ -218,6 +222,10 @@
     </Reference>
     <Reference Include="Assembly-CSharp-firstpass">
       <HintPath>$(Il2CppAssembliesPath)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Il2CppRootMotion">
+      <HintPath>$(Il2CppAssembliesPath)\Il2CppRootMotion.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Il2CppInterop.Runtime">

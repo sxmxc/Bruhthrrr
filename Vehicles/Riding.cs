@@ -12,6 +12,7 @@ internal sealed class Riding
     private readonly Transform model, pivot, front, rear;
     private readonly MotorcycleAudio audio;
     private Player? rider;
+    private Handlebars? hands;
     private bool previousVisibility;
     private float lean, spin;
 
@@ -23,7 +24,7 @@ internal sealed class Riding
         pivot = Motorcycle.Part(model, "Pivot");
         front = Motorcycle.Part(model, "Wheel_Front");
         rear = Motorcycle.Part(model, "Wheel_Rear");
-        Core.Trace($"Chopper started at {bike.transform.position}, owned={bike.IsPlayerOwned}, host={bike.IsServer}");
+        Core.Log($"Chopper started at {bike.transform.position}, owned={bike.IsPlayerOwned}, host={bike.IsServer}");
     }
 
     internal static void Add(LandVehicle bike) => active.Add(new Riding(bike));
@@ -70,11 +71,12 @@ internal sealed class Riding
 
     private void Dismount()
     {
+        hands = null;
         if (rider != null)
         {
             rider.Avatar.SetAnimationBool(Constants.Pose, false);
             if (rider == Player.Local) rider.SetThirdPersonMeshesVisibility(previousVisibility);
-            Core.Trace("Restored rider pose and visibility.");
+            Core.Log("Dismounted Chopper and restored rider visibility.");
         }
         rider = null;
     }
@@ -98,7 +100,8 @@ internal sealed class Riding
                 }
                 else rider.SetVisible(true);
                 rider.Avatar.SetAnimationBool(Constants.Pose, true);
-                Core.Trace($"Mounted Chopper, local authority={bike.LocalPlayerIsDriver}.");
+                Core.Guard("Chopper hand placement", () => hands = new Handlebars(rider.Avatar));
+                Core.Log($"Mounted Chopper, local driver={bike.LocalPlayerIsDriver}, hand tracking={hands != null}.");
             }
         }
 
@@ -110,7 +113,8 @@ internal sealed class Riding
         float target = -Mathf.Clamp(turn / 18f, -1f, 1f) * Constants.MaxLean * fraction;
         lean = Mathf.MoveTowards(lean, target, Time.deltaTime * 55f);
         model.localRotation = Quaternion.Euler(0, 180, lean);
-        pivot.localRotation = Quaternion.Euler(0, turn, 0);
+        // Keep the far grip within reach at full steering lock.
+        pivot.localRotation = Quaternion.Euler(0, turn * .65f, 0);
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
         if (rider != null)
@@ -119,6 +123,12 @@ internal sealed class Riding
             var avatar = rider.Avatar.transform;
             avatar.rotation = seat.rotation;
             avatar.position = seat.position - seat.up * (.825f * avatar.localScale.y);
+            try { hands?.Align(pivot, seat); }
+            catch (Exception ex)
+            {
+                hands = null;
+                Core.Warn("Chopper grip tracking", ex);
+            }
         }
     }
 }
