@@ -78,10 +78,9 @@ internal static class Sales
 
     private static Transform? DeliveryPoint(DialogueHandler_VehicleSalesman seller)
     {
-        // The parked front wheels extend 1.60 m ahead of the donor origin.
         foreach (var point in seller.Salesman.Dealership.SpawnPoints)
         {
-            if (point && !Physics.CheckBox(point.position, new Vector3(.63f, 1.14f, 1.65f),
+            if (point && !Physics.CheckBox(point.position, new Vector3(.63f, 1.14f, 1.5f),
                     point.rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore)) return point;
         }
         return null;

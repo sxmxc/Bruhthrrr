@@ -1,5 +1,4 @@
 using Bruhthrrr.Utils;
-using ScheduleOne.DevUtilities;
 using ScheduleOne.Storage;
 using ScheduleOne.Vehicles;
 using ScheduleOne.Vehicles.Sound;
@@ -34,15 +33,13 @@ internal static class Motorcycle
         var parent = bike.vehicleModel.transform;
         foreach (var lod in root.GetComponentsInChildren<LODGroup>(true)) lod.enabled = false;
         foreach (var mesh in root.GetComponentsInChildren<Renderer>(true)) mesh.enabled = false;
-        foreach (var mesh in root.GetComponentsInChildren<MeshCollider>(true)) mesh.enabled = false;
         foreach (var trunk in root.GetComponentsInChildren<StorageEntityInteractable>(true))
             trunk.gameObject.SetActive(false);
         // LoadingDock.SetOccupant always reads Storage.ItemSlots. Awake will build
         // an empty list on the clone, with no usable trunk or cargo to save.
         bike.Storage.SlotCount = 0;
 
-        // Keep the donor wheel visuals hidden. Their transforms still drive
-        // native suspension, skid detection and parked wheel collision.
+        // The model and seat tilt together, independently of the road wheels.
         var visual = Object.Instantiate(model.gameObject, parent, false);
         visual.name = Constants.Model;
         visual.transform.rotation = root.transform.rotation;
@@ -77,6 +74,7 @@ internal static class Motorcycle
         bike.boundingBox.transform.localScale = new Vector3(.89f, 1.55f, 2.7f);
         bike.NavMeshObstacle.size = new Vector3(.86f, 1.4f, 2.65f);
         var body = root.AddComponent<BoxCollider>();
+        body.enabled = false;
         body.center = new Vector3(0, .06f, -.04f);
         body.size = new Vector3(.54f, .85f, 2.32f);
         foreach (var pusher in root.GetComponentsInChildren<VehiclePusher>(true))
@@ -85,20 +83,20 @@ internal static class Motorcycle
             pusher.GetComponent<BoxCollider>().size = new Vector3(.6f, .8f, .36f);
         }
 
-        // The visible hubs move with the lean. Keep the donor's wheelbase and
-        // tyre curves on the hidden chassis, narrowing only the track.
         foreach (var wheel in wheels)
         {
-            var offset = root.transform.InverseTransformPoint(wheel.transform.position);
-            offset.x = Mathf.Sign(offset.x) * Constants.Track * .5f;
-            wheel.transform.position = root.transform.TransformPoint(offset);
             wheel.DriftParticlesEnabled = false;
+            // The game enables these car-sized meshes when parked.
+            wheel.staticCollider.isTrigger = true;
         }
-        // The narrow frame must stay upright. Only the model and seat bank into turns.
-        bike.Rb.constraints |= RigidbodyConstraints.FreezeRotationZ;
-        bike.centerOfMass.localPosition = new Vector3(0, Constants.Ground + .12f, 0);
-        Core.Guard("Cheetah handling", () => ApplyHandling(bike));
+
+        // The Cheetah still delivers torque past its last key, even in reverse.
+        // Keep the Chopper's existing cutoff on its own copy of the curve.
+        var torque = new AnimationCurve(bike.motorTorque.keys);
+        torque.AddKey(Constants.TopSpeed + 8f, 0f);
+        bike.motorTorque = torque;
         bike.reverseMultiplier = .32f;
+
         var camera = root.GetComponent<VehicleCamera>();
         camera.cameraOrigin.localPosition = new Vector3(0, .65f, .06f);
         camera.lateralOffset = 3.55f;
@@ -108,26 +106,17 @@ internal static class Motorcycle
         Core.Trace($"Built {bike.VehicleCode} from {source.name}, {wheels.Length} contacts, {paint.Count} paint slots, seat {driver.transform.localPosition}");
     });
 
-    private static void ApplyHandling(LandVehicle bike)
+    // LandVehicle.Start has applied the donor centre of mass. Keep Unity's
+    // inertia for the complete car when replacing its shell with the bike hitbox.
+    internal static void FitBody(Rigidbody rb, GameObject shell)
     {
-        var cheetah = NetworkSingleton<VehicleManager>.Instance.GetVehiclePrefab("cheetah");
-        if (!cheetah) throw new InvalidOperationException("Missing Cheetah prefab. Keeping donor handling.");
-
-        // Match driving force per unit mass with the smaller wheels and lighter chassis.
-        // Both prefabs use a 0.5 m WheelCollider radius before transform scale.
-        float radiusRatio = bike._driveWheels[0].transform.lossyScale.y /
-            cheetah._driveWheels[0].transform.lossyScale.y;
-        float torqueRatio = (bike.Rb.mass / cheetah.Rb.mass) * radiusRatio;
-        var torque = new AnimationCurve(cheetah.motorTorque.keys);
-        // LandVehicle also uses this curve in reverse. Taper the end instead of
-        // letting the final nonzero Cheetah key apply indefinitely.
-        torque.AddKey(Constants.TopSpeed + 8f, 0f);
-        bike.motorTorque = torque;
-        bike.diffGearing = cheetah.diffGearing * torqueRatio;
-        bike.BrakeForceMultiplier = cheetah.BrakeForceMultiplier * radiusRatio;
-        bike.handBrakeForce = cheetah.handBrakeForce * torqueRatio;
-        bike.downforce = cheetah.downforce;
-        Core.Log($"Chopper power and brakes set from Cheetah, gearing={bike.diffGearing:F2}, top speed={bike.TopSpeed}.");
+        var inertia = rb.inertiaTensor;
+        var axes = rb.inertiaTensorRotation;
+        foreach (var mesh in shell.GetComponentsInChildren<MeshCollider>(true))
+            if (!mesh.isTrigger) mesh.enabled = false;
+        rb.GetComponent<BoxCollider>().enabled = true;
+        rb.inertiaTensor = inertia;
+        rb.inertiaTensorRotation = axes;
     }
 
     internal static Motorbike FindSource(string name)

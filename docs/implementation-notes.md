@@ -12,11 +12,13 @@ S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie gener
 
 ## The Chopper prefab
 
-The bikers’ `Motorbike` has a seat and a scripted burnout but lacks player driving controls. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an independent S1API clone of the Shitbox. This works before the bikers arrive in town. Their bikes, dialogue and schedules stay intact.
+The bikers’ `Motorbike` has a seat and a scripted burnout but lacks player driving controls. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an independent S1API clone of the Cheetah. This works before the bikers arrive in town. Their bikes, dialogue and schedules stay intact.
 
-The four hidden wheels retain the Shitbox’s 2.308 m wheelbase, suspension and dry and wet tyre data. Only the lateral spacing changes, to 0.66 m. The visible bike’s 1.92 m wheelbase is independent. The centre of mass sits 0.12 m above the model’s ground reference. The clone adds `FreezeRotationZ` to the rigidbody once at construction to prevent the narrow chassis rolling under the animated rider. Pitch and yaw remain free. The front parked wheel extends about 1.60 m ahead of the origin, so the dealership checks 1.65 m of clearance.
+The Cheetah supplies all four road wheels, steering, suspension, drivetrain and brakes. Its wheels sit 1.64 m apart on a 2.784 m wheelbase. Moving them to match the bike destabilises the chassis. The model sits 0.704 m below the origin, measured at rest in Unity. The Cheetah’s model parent faces forward, so the Chopper needs only a local roll for lean.
 
-The clone copies the Cheetah’s torque curve, brake settings and downforce. The curve drops to zero at 68 to limit reverse speed. Gearing scales with mass and wheel radius.
+At the end of `LandVehicle.Start`, `FitBody` takes the inertia tensor and its orientation from the live car after the game sets the centre of mass. It disables the shell meshes, enables the 0.54 × 0.85 × 2.32 m bike collision box and restores the measured inertia. Leaving Unity to recalculate inertia for just that box makes the vehicle turn much more abruptly. The parked wheel meshes are triggers so they cannot block the player beside an invisible car. The wider suspension can still encounter a kerb or step.
+
+The clone retains the Chopper’s existing torque cutoff at 68 and reverse multiplier of 0.32. Without the cutoff the Cheetah curve continues to supply torque beyond its final key even in reverse.
 
 The paint shop lines up the rear of every vehicle at the same point. [RepaintPreview.cs](../Vehicles/RepaintPreview.cs) centres the camera on the shorter bike once the shop opens.
 
@@ -34,7 +36,7 @@ Previews stay local. The host stores the installed variant by vehicle GUID in an
 
 Keep **`voidmoose_bruhthrrr_chopper`** stable. Schedule I saves this code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so [Core.cs](../Core.cs) registers the same type on every peer at startup, before looking for optional mods.
 
-Chassis stores upgrades separately. Without Chassis, the game loads an owned Chopper with its stock handling. The startup log reports the prefab’s base gearing and top speed. Those numbers alone cannot tell you which upgrades a particular bike has.
+Chassis stores upgrades separately. Without Chassis, the game loads an owned Chopper with its stock handling. Use the Chassis tuning log for the saved upgrades on each bike.
 
 ## Jeremy’s menu
 
@@ -50,9 +52,24 @@ Chassis stores upgrades separately. Without Chassis, the game loads an owned Cho
 
 [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates two sources for continuous playback. The idle section (33.66–34.71 s) plays at 0.85×. [EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) uses road speed and load to play the moving section (21.85–23.28 s) at 0.50–0.70×. Chassis pitch multipliers do not apply. All three sources share logarithmic distance attenuation. Relative to the rev, the idle section measures about 6.5 dB quieter and the moving section about 2 dB louder. The mix compensates for these differences before crossfading.
 
+### Physics comparison for alpha.9
+
+The isolated IL2CPP test used Unity’s 0.02 s physics step on a flat road, the game’s wheel colliders, suspension and friction settings, and the packaged `FitBody` method. It compared stock Cheetah physics, the Chopper, and a reconstruction of the alpha.8 setup. For each, run with standard settings and again with the recorded tuning multipliers. Check coasting, alternating turns, braking, sustained full lock, reverse, a one-sided bump, wet tyres and recovery from an initial tilt.
+
+For the replay, hold each recorded steering angle, throttle and brake state until the next timestamp. Repeat from rest with opposite steering signs. The 47.7 s tuned run produced these results.
+
+| Measurement | Previous setup | Cheetah | Chopper |
+| --- | ---: | ---: | ---: |
+| Peak absolute turn rate | 331°/s | 93°/s | 92°/s |
+| Peak absolute frame roll | 15.2° | 4.1° | 3.9° |
+| Time with two or fewer wheels grounded | 5.46 s | 0.24 s | 0.24 s |
+| Final absolute frame roll | 15.2° | 0° | 0° |
+
+The replay uses sampled controls and approximates upgrades. It omits traffic, the original terrain and collisions, live Chassis code, rendered animation and save loading. Keep the [in-game checks](testing.md) separate. The temporary fixture, game files and input log stay out of the repository.
+
 ### Steering and lean
 
-The clone inherits steering lock and rate from the donor. The game and Chassis handle steering. [Cornering.cs](../Vehicles/Cornering.cs) animates the visible model and its attached seat. The local keyboard uses the direction of the horizontal input so holding A and W together gives the same lean as A alone. A controller uses the stick’s horizontal deflection. One signed pose drives up to 34° of model lean and 20.8° of fork rotation. The pose covers half the remaining distance every 50 ms. A full left-to-right change crosses upright in 50 ms. Dismount resets both transforms.
+As with the skateboard’s separate board model, lean is a local rotation on a child transform. The clone inherits steering lock and rate from the donor. The game and Chassis handle steering. [Cornering.cs](../Vehicles/Cornering.cs) animates the visible model and its attached seat. The local keyboard uses the direction of the horizontal input so holding A and W together gives the same lean as A alone. A controller uses the stick’s horizontal deflection. One signed pose drives up to 34° of model lean and 20.8° of fork rotation. The pose covers half the remaining distance every 50 ms. A full left-to-right change crosses upright in 50 ms. Dismount resets both transforms.
 
 Only observers use the direction of replicated steering to estimate the pose. They ignore up to 3° left behind by the game's replication threshold.
 

@@ -25,6 +25,7 @@ internal sealed class Riding
     private Riding(LandVehicle vehicle)
     {
         bike = vehicle;
+        Motorcycle.FitBody(bike.Rb, bike.vehicleModel);
         sound = bike.GetComponentInChildren<VehicleSound>(true);
         audio = new MotorcycleAudio(sound);
         Core.Guard("Chopper finish", () => finish = new BikerFinish(bike));
@@ -95,7 +96,7 @@ internal sealed class Riding
     {
         hands = null;
         corner = default;
-        if (model) model.localRotation = Quaternion.Euler(0, 180, 0);
+        if (model) model.localRotation = Quaternion.identity;
         if (pivot) pivot.localRotation = Quaternion.identity;
         if (rider != null)
         {
@@ -155,7 +156,7 @@ internal sealed class Riding
         if (local && !bike.State.IsAcceptingInput) axis = 0f;
         bool digital = !local || GameInput.GetCurrentInputDeviceIsKeyboardMouse();
         if (rider) corner.Update(axis, digital, Time.deltaTime);
-        model.localRotation = Quaternion.Euler(0, 180, corner.Lean);
+        model.localRotation = Quaternion.Euler(0, 0, corner.Lean);
         pivot.localRotation = Quaternion.Euler(0, corner.Bars, 0);
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);

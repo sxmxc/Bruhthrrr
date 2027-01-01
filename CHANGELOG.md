@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.9] - 2027-01-01
+
+- Rebuilt the Chopper on the Cheetah chassis. Removed the narrowed wheel spacing, roll lock, custom balance and gearing conversion. Steering, suspension, tyres and brakes come from the same vehicle.
+- Kept the motorcycle’s narrow collision body and existing reverse limit. The hidden wheels follow the Cheetah’s wider track, so they can pick up a kerb outside the visible tyres.
+- Aligned the model, rider and lean with the new chassis. The vehicle code, paint and upgrade ownership stay the same.
+
 ## [1.2.0-alpha.8] - 2027-01-01
 
 - Locked roll on the Chopper’s hidden frame. The frame can still pitch over hills and turn with the road wheels.
