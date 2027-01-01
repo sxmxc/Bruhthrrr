@@ -9,12 +9,14 @@ internal sealed class EngineEnvelope
     private bool running, pressed;
     private float previousSpeed, acceleration, remoteDelay, steadyTime;
     private Rev pending;
-    // BurnoutSFX develops a tire squeal around 0.9 s. Leave room for pitch up to 1.07.
-    internal const float Duration = .8f;
+    // Play the same first 0.8 seconds of BurnoutSFX more slowly. Squeal starts at 0.9.
+    internal const float RevPitch = .85f;
+    internal const float Duration = .8f / RevPitch;
     private float remaining;
 
-    internal bool Resting => !running && Load <= 0 && Gain <= 0 && Volume <= 0;
-    internal float Load { get; private set; }
+    internal bool Resting => !running && load <= 0 && Gain <= 0 && Volume <= 0;
+    private float load;
+    internal bool Idle { get; private set; } = true;
     internal float Gain { get; private set; }
     internal float Pitch { get; private set; }
     internal float Volume { get; private set; }
@@ -39,12 +41,12 @@ internal sealed class EngineEnvelope
             steadyTime = 0f;
         else if (acceleration < .8f)
             steadyTime = Math.Min(1f, steadyTime + dt);
-        float load = steadyTime >= 1f ? Math.Min(.18f, demand) : demand;
-        Load = Approach(Load, load, dt * (load > Load ? 5f : 3f));
+        if (steadyTime >= 1f) demand = Math.Min(.18f, demand);
+        load = Approach(load, demand, dt * (demand > load ? 5f : 3f));
 
-        // One continuous engine note. Road speed and load change pitch only.
-        float road = Math.Min(1f, kph / 60f);
-        Pitch = .5f + .24f * road + .09f * Load;
+        Idle = kph < (Idle ? 5f : 3f) && load < .1f;
+        // The driving section peaks at 243 Hz. Keep its upper end near the slowed rev.
+        Pitch = .50f + .15f * Math.Min(1f, kph / 60f) + .05f * load;
         Volume = Approach(Volume, occupied ? 1f : 0f, dt * 4f);
 
         remaining -= dt;

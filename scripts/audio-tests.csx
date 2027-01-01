@@ -5,7 +5,7 @@ public static class AudioTests
         foreach (int fps in new[] { 20, 60, 144 })
         {
             float dt = 1f / fps;
-            // Check both playback paths at the highest local pitch.
+            // Check the slower startup and moving rev against the recorded squeal.
             foreach (float throttle in new[] { 0f, 1f })
             {
                 var crop = new EngineEnvelope();
@@ -19,9 +19,9 @@ public static class AudioTests
                 for (int i = 1; i <= fps; i++)
                 {
                     crop.Step(dt, true, true, throttle, 60, false);
-                    if (i == (int)(.67f * fps) && (crop.Gain <= 0 || crop.Gain >= 1))
+                    if (i == (int)((EngineEnvelope.Duration - .12f) * fps) && (crop.Gain <= 0 || crop.Gain >= 1))
                         throw new Exception("Missing fade before tire squeal");
-                    if (i * dt * 1.07f >= .9f && crop.Gain > 0)
+                    if (i * dt * EngineEnvelope.RevPitch >= .9f && crop.Gain > 0)
                         throw new Exception($"Tire squeal audible at {fps} fps");
                 }
             }

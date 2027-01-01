@@ -44,15 +44,15 @@ Chassis stores upgrades separately. Without Chassis, the game loads an owned Cho
 
 `LandVehicle.Start` and `OnDestroy` add and remove bikes from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grips are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-[MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press use the first 0.8 seconds. [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates the two remaining sources over the same 21.85–23.28 s section from idle to top speed.
+[MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press play the first 0.8 seconds at 0.85× speed. The cutoff follows that playback rate so the recording stops before the tyre squeal.
 
-[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) adjusts pitch with road speed and load, estimating remote demand from speed changes. The 243 Hz note plays at 0.50–0.86× speed including upgrades. At the same distance all three sources share one volume setting and logarithmic rolloff. The rev measured about −18.5 dB and the loop −16.5 dB using K-weighted mean square levels. A 2 dB trim on the loop matches them before equal-power crossfades.
+[EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates two sources for continuous playback. The idle section (33.66–34.71 s) plays at 0.85×. [EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) uses road speed and load to play the moving section (21.85–23.28 s) at 0.50–0.70×. Chassis pitch multipliers do not apply. All three sources share logarithmic distance attenuation. Relative to the rev, the idle section measures about 6.5 dB quieter and the moving section about 2 dB louder. The mix compensates for these differences before crossfading.
 
 ### Steering and lean
 
-The clone starts with 24° of steering lock and takes 0.4 seconds to steer from centre to full lock. `LandVehicle` and any Chassis upgrades control steering from then on. Bruhthrrr leaves the game’s input and steering limit alone while riding.
+The clone inherits steering lock and rate from the donor. The game and Chassis handle steering. [Cornering.cs](../Vehicles/Cornering.cs) animates the visible model and its attached seat. The local keyboard uses the direction of the horizontal input so holding A and W together gives the same lean as A alone. A controller uses the stick’s horizontal deflection. The animation takes 0.25 seconds from upright to 34° and returns to upright on release.
 
-[Cornering.cs](../Vehicles/Cornering.cs) reads the wheel angle used by the handlebars. Lean scales with speed up to 60 km/h with a 24° forward limit and a 3° reverse limit. A centred wheel gives zero lean immediately. Observers ignore the last 3° of steering that native replication can leave behind.
+Only observers use the direction of replicated steering to estimate the pose. They ignore up to 3° left behind by the game's replication threshold. The handlebars follow the wheel angle separately.
 
 The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
 

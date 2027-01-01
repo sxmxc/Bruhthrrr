@@ -104,6 +104,7 @@ namespace Bruhthrrr
                 Time.deltaTime = 1f / fps;
                 int overlaps = 0;
                 float pitch = 0;
+                int idleFrames = 0;
                 bool Tick(float gas, float speed, bool checkLevel = false)
                 {
                     AudioSettings.dspTime += Time.deltaTime;
@@ -118,12 +119,22 @@ namespace Bruhthrrr
                         var s = controller._audioSource;
                         if (s.clip != biker.BurnoutController._audioSource.clip || s.loop || s.playOnAwake ||
                             s.rolloffMode != AudioRolloffMode.Logarithmic || controller._randomizePitch) throw new Exception("Incorrect engine source on Chopper");
-                        if (!s.isPlaying || controller.VolumeMultiplier == 0 || controller == rev) return false;
+                        if (!s.isPlaying || controller.VolumeMultiplier == 0) return false;
+                        if (controller == rev)
+                        {
+                            if (s.Pitch != .85f) throw new Exception("Startup or throttle rev sped up");
+                            return true;
+                        }
                         float time = (float)s.timeSamples / s.clip.frequency;
                         if (time is >= 21.85f and <= 23.278f)
                         {
-                            if (s.Pitch < .50f || s.Pitch > .86f) throw new Exception("Driving pitch outside rev range");
+                            if (s.Pitch < .50f || s.Pitch > .701f) throw new Exception("Driving pitch outside rev range");
                             pitch = s.Pitch;
+                        }
+                        else if (time is >= 33.66f and <= 34.71f)
+                        {
+                            if (s.Pitch != .85f) throw new Exception("Wrong idle pitch");
+                            idleFrames++;
                         }
                         else throw new Exception("Wrong engine section");
                         return true;
@@ -134,7 +145,9 @@ namespace Bruhthrrr
                     // Combine playback gains with the measured levels of the source sections.
                     double Power(AudioSourceController c, double db) => c.IsPlaying
                         ? Math.Pow(c.BaseVolume * c.VolumeMultiplier, 2) * Math.Pow(10, db / 10) : 0;
-                    double power = Power(rev, -18.5) + Power(a, -16.5) + Power(b, -16.5);
+                    double LoopPower(AudioSourceController c) =>
+                        Power(c, c._audioSource.timeSamples > 30 * 44100 ? -25 : -16.5);
+                    double power = Power(rev, -18.5) + LoopPower(a) + LoopPower(b);
                     if (checkLevel && Math.Abs(10 * Math.Log10(power) + 30.5) > .5)
                         throw new Exception($"Uneven engine level at {fps} FPS, gas {gas}, speed {speed}");
                     return power > 0;
@@ -144,16 +157,22 @@ namespace Bruhthrrr
                 if (!rev.IsPlaying) throw new Exception("Missing startup");
                 for (int i = 0; i < 4 * fps; i++)
                     if (!Tick(0, 0, i > fps / 4)) throw new Exception("Silent idle");
-                if (overlaps == 0 || pitch >= .60f) throw new Exception("Idle crossfade");
+                if (overlaps == 0 || pitch != 0 || idleFrames == 0) throw new Exception("Idle crossfade");
                 for (int i = 0; i < 3 * fps; i++)
                     if (!Tick(1, 26f * i / fps, true)) throw new Exception("Silent acceleration");
                 float pull = pitch;
-                if (pull < .85f) throw new Exception("Missing pitch upgrade");
+                if (Math.Abs(pull - .70f) > .001f) throw new Exception("Wrong full throttle pitch");
                 for (int i = 0; i < 45 * fps; i++)
                     if (!Tick(1, 78, true)) throw new Exception("Silent cruise");
                 if (pitch >= pull || rev.IsPlaying) throw new Exception("Held gas did not settle into cruise");
 
+                float cruise = pitch;
                 for (int i = 0; i < 3 * fps; i++) Tick(0, 78 - 24f * i / fps, true);
+                if (pitch >= cruise || pitch > .52f) throw new Exception("Coast did not settle");
+                idleFrames = 0;
+                for (int i = 0; i < fps; i++) Tick(0, 0, true);
+                if (idleFrames == 0) throw new Exception("Failed to return to idle");
+                for (int i = 0; i < 2 * fps; i++) Tick(i == 0 ? 1 : 0, 50, true);
 
                 // Late frame past the cut, then a stream reset before the requested section.
                 foreach (float position in new[] { 24.73f, 9.77f })
@@ -161,7 +180,7 @@ namespace Bruhthrrr
                     a._audioSource.timeSamples = b._audioSource.timeSamples = (int)(position * 44100);
                     Tick(0, 50);
                     for (int i = 0; i < fps; i++) Tick(0, 50);
-                    if (!Tick(0, 50) || pitch >= .86f) throw new Exception("Lost engine after cursor jump");
+                    if (!Tick(0, 50) || pitch > .701f) throw new Exception("Lost engine after cursor jump");
                 }
                 var pause = ScheduleOne.DevUtilities.Singleton<ScheduleOne.UI.PauseMenu>.Instance;
                 pause.IsPaused = true;

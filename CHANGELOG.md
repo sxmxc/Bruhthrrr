@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.6] - 2027-01-01
+
+- Removed the Chopper’s steering angle and steering rate overrides. Left and right input now tilt the visible bike and rider independently of speed, throttle and upgrades. Holding a direction keeps the same lean through coasting, stopping and reversing.
+- Slowed startup, throttle revs and the driving loop. Restored the biker recording’s separate idle section and matched its level to the rev. Chassis pitch upgrades no longer speed up the recording.
+
 ## [1.2.0-alpha.5] - 2027-01-01
 
 - Removed Bruhthrrr’s steering overrides and periodic Chassis upgrade checks. The Chopper turns more gradually and the rider follows the front wheel through coasting turns and reversals.

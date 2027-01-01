@@ -5,13 +5,12 @@ namespace Bruhthrrr;
 
 internal static class Cornering
 {
-    // The game already eases the steering. Apply that angle directly to the model
-    // so the bars and rider always straighten and reverse on the same frame.
-    internal static float Lean(float speed, float turn, bool local)
+    // Visual only. A and W+A give the same pose. A stick can hold a partial lean.
+    internal static float Lean(float current, float axis, bool digital, float dt)
     {
-        // The game can leave the last three degrees unsent to observers.
-        if (!local && Math.Abs(turn) <= 3f) return 0f;
-        float limit = speed < 0f ? 3f : Constants.MaxLean;
-        return -Math.Clamp(turn, -limit, limit) * Math.Min(1f, Math.Abs(speed) / Constants.TopSpeed);
+        float input = digital ? Math.Sign(axis) : Math.Clamp(axis, -1f, 1f);
+        float pose = -input * Constants.MaxLean;
+        float step = Constants.MaxLean * dt / .25f;
+        return current + Math.Clamp(pose - current, -step, step);
     }
 }

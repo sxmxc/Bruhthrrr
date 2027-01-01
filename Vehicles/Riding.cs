@@ -1,4 +1,5 @@
 using Bruhthrrr.Utils;
+using ScheduleOne;
 using ScheduleOne.PlayerScripts;
 using ScheduleOne.Vehicles;
 using UnityEngine;
@@ -16,7 +17,7 @@ internal sealed class Riding
     private Player? rider;
     private Handlebars? hands;
     private bool previousVisibility;
-    private float spin, nextTrace;
+    private float spin, lean, nextTrace;
 
     private Riding(LandVehicle vehicle)
     {
@@ -89,6 +90,7 @@ internal sealed class Riding
     private void Dismount()
     {
         hands = null;
+        lean = 0f;
         if (model) model.localRotation = Quaternion.Euler(0, 180, 0);
         if (rider != null)
         {
@@ -142,14 +144,19 @@ internal sealed class Riding
         float speed = bike.Speed_Kmh;
         if (!rider && Mathf.Abs(speed) < .1f) return;
         float turn = bike.CurrentSteerAngle;
-        float lean = rider ? Cornering.Lean(speed, turn, bike.LocalPlayerIsDriver) : 0f;
+        float bars = Mathf.Clamp(turn / Mathf.Max(1f, bike.ActualMaxSteeringAngle), -1f, 1f);
+        bool local = bike.LocalPlayerIsDriver;
+        // Remote steering can retain up to three degrees when the driver lets go.
+        float axis = local ? GameInput.MotionAxis.x : (Mathf.Abs(turn) > 3f ? Mathf.Sign(turn) : 0f);
+        if (local && !bike.State.IsAcceptingInput) axis = 0f;
+        bool digital = !local || GameInput.GetCurrentInputDeviceIsKeyboardMouse();
+        lean = rider ? Cornering.Lean(lean, axis, digital, Time.deltaTime) : 0f;
         model.localRotation = Quaternion.Euler(0, 180, lean);
-        // Preserve the original handlebar travel at full lock so both grips stay within reach.
-        pivot.localRotation = Quaternion.Euler(0, Mathf.Clamp(turn / Constants.Steering, -1f, 1f) * 20.8f, 0);
+        pivot.localRotation = Quaternion.Euler(0, bars * 20.8f, 0);
         if (Core.DebugEnabled && rider && Time.unscaledTime >= nextTrace)
         {
             nextTrace = Time.unscaledTime + .5f;
-            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} throttle={bike.currentThrottle:F2} steer={turn:F1}/{bike.ActualMaxSteeringAngle:F1} lean={lean:F1}");
+            Core.Trace($"Cornering local={local} speed={speed:F1} axis={axis:F2} throttle={bike.currentThrottle:F2} steer={turn:F1}/{bike.ActualMaxSteeringAngle:F1} lean={lean:F1}");
         }
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
