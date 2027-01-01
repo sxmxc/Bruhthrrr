@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.8] - 2027-01-01
+
+- Locked roll on the Chopper’s hidden frame. The frame can still pitch over hills and turn with the road wheels.
+- The bike, rider, front fork and handlebars now lean and steer together. Reversing direction brings the pose through upright in about 50 ms. Dismounting also centres the bars.
+- Added frame roll to the optional driving log.
+
 ## [1.2.0-alpha.7] - 2027-01-01
 
 - Restored the hidden chassis’s original wheelbase and wet and dry tyres. Lowered its centre of mass to reduce wheel lift in hard turns. The Chopper keeps its narrow footprint, Cheetah power and brakes, and input-only visual lean.

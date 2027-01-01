@@ -14,7 +14,7 @@ S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie gener
 
 The bikers’ `Motorbike` has a seat and a scripted burnout but lacks player driving controls. [Motorcycle.cs](../Vehicles/Motorcycle.cs) copies the model from the registered `Motorbike_Chopper_V1` prefab onto an independent S1API clone of the Shitbox. This works before the bikers arrive in town. Their bikes, dialogue and schedules stay intact.
 
-The four hidden wheels retain the Shitbox’s 2.308 m wheelbase, suspension and dry and wet tyre data. Only the lateral spacing changes, to 0.66 m. The visible bike’s 1.92 m wheelbase is independent. A lower centre of mass (0.12 m above the model’s ground reference) reduces lateral load transfer on the narrow track. The front parked wheel extends about 1.60 m ahead of the origin, so the dealership checks 1.65 m of clearance.
+The four hidden wheels retain the Shitbox’s 2.308 m wheelbase, suspension and dry and wet tyre data. Only the lateral spacing changes, to 0.66 m. The visible bike’s 1.92 m wheelbase is independent. The centre of mass sits 0.12 m above the model’s ground reference. The clone adds `FreezeRotationZ` to the rigidbody once at construction to prevent the narrow chassis rolling under the animated rider. Pitch and yaw remain free. The front parked wheel extends about 1.60 m ahead of the origin, so the dealership checks 1.65 m of clearance.
 
 The clone copies the Cheetah’s torque curve, brake settings and downforce. The curve drops to zero at 68 to limit reverse speed. Gearing scales with mass and wheel radius.
 
@@ -52,11 +52,11 @@ Chassis stores upgrades separately. Without Chassis, the game loads an owned Cho
 
 ### Steering and lean
 
-The clone inherits steering lock and rate from the donor. The game and Chassis handle steering. [Cornering.cs](../Vehicles/Cornering.cs) animates the visible model and its attached seat. The local keyboard uses the direction of the horizontal input so holding A and W together gives the same lean as A alone. A controller uses the stick’s horizontal deflection. The animation takes 0.25 seconds from upright to 34° and returns to upright on release.
+The clone inherits steering lock and rate from the donor. The game and Chassis handle steering. [Cornering.cs](../Vehicles/Cornering.cs) animates the visible model and its attached seat. The local keyboard uses the direction of the horizontal input so holding A and W together gives the same lean as A alone. A controller uses the stick’s horizontal deflection. One signed pose drives up to 34° of model lean and 20.8° of fork rotation. The pose covers half the remaining distance every 50 ms. A full left-to-right change crosses upright in 50 ms. Dismount resets both transforms.
 
-Only observers use the direction of replicated steering to estimate the pose. They ignore up to 3° left behind by the game's replication threshold. The handlebars follow the wheel angle separately.
+Only observers use the direction of replicated steering to estimate the pose. They ignore up to 3° left behind by the game's replication threshold.
 
-With debug logging enabled, the local driver's `Cornering` line samples body motion and wheel state at up to 10 Hz. `speed` and `side` are local forward and lateral km/h. `yaw` is rotation about the vehicle’s up axis in degrees per second. `grounded` counts wheels using the game’s boolean `IsWheelGrounded()`. Front and rear slip are the maximum native drift intensity on each axle, including both longitudinal and lateral slip. The game clears these values below 8 km/h. `impact` indicates a collision recorded by VehicleSound within 0.25 seconds. Light contacts can go unreported.
+With debug logging enabled, the local driver's `Cornering` line samples body motion and wheel state at up to 10 Hz. `speed` and `side` are local forward and lateral km/h. `yaw` is rotation about the vehicle’s up axis in degrees per second. `roll` is the frame’s signed roll in degrees. `lean` is the animation relative to that frame. `grounded` counts wheels using the game’s boolean `IsWheelGrounded()`. Front and rear slip are the maximum native drift intensity on each axle, including both longitudinal and lateral slip. The game clears these values below 8 km/h. `impact` indicates a collision recorded by VehicleSound within 0.25 seconds. Light contacts can go unreported.
 
 The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
 

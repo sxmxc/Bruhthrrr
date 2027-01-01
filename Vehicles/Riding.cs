@@ -19,7 +19,8 @@ internal sealed class Riding
     private Player? rider;
     private Handlebars? hands;
     private bool previousVisibility;
-    private float spin, lean, nextTrace;
+    private Cornering corner;
+    private float spin, nextTrace;
 
     private Riding(LandVehicle vehicle)
     {
@@ -93,8 +94,9 @@ internal sealed class Riding
     private void Dismount()
     {
         hands = null;
-        lean = 0f;
+        corner = default;
         if (model) model.localRotation = Quaternion.Euler(0, 180, 0);
+        if (pivot) pivot.localRotation = Quaternion.identity;
         if (rider != null)
         {
             if (rider.Avatar) rider.Avatar.SetAnimationBool(Constants.Pose, false);
@@ -147,15 +149,14 @@ internal sealed class Riding
         float speed = bike.Speed_Kmh;
         if (!rider && Mathf.Abs(speed) < .1f) return;
         float turn = bike.CurrentSteerAngle;
-        float bars = Mathf.Clamp(turn / Mathf.Max(1f, bike.ActualMaxSteeringAngle), -1f, 1f);
         bool local = bike.LocalPlayerIsDriver;
         // Remote steering can retain up to three degrees when the driver lets go.
         float axis = local ? GameInput.MotionAxis.x : (Mathf.Abs(turn) > 3f ? Mathf.Sign(turn) : 0f);
         if (local && !bike.State.IsAcceptingInput) axis = 0f;
         bool digital = !local || GameInput.GetCurrentInputDeviceIsKeyboardMouse();
-        lean = rider ? Cornering.Lean(lean, axis, digital, Time.deltaTime) : 0f;
-        model.localRotation = Quaternion.Euler(0, 180, lean);
-        pivot.localRotation = Quaternion.Euler(0, bars * 20.8f, 0);
+        if (rider) corner.Update(axis, digital, Time.deltaTime);
+        model.localRotation = Quaternion.Euler(0, 180, corner.Lean);
+        pivot.localRotation = Quaternion.Euler(0, corner.Bars, 0);
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
         if (rider != null)
@@ -182,6 +183,7 @@ internal sealed class Riding
     {
         var velocity = bike.transform.InverseTransformDirection(bike.Rb.velocity) * 3.6f;
         float yaw = Vector3.Dot(bike.Rb.angularVelocity, bike.transform.up) * Mathf.Rad2Deg;
+        float roll = Mathf.DeltaAngle(0f, bike.transform.eulerAngles.z);
         int grounded = 0;
         float frontSlip = 0f, rearSlip = 0f;
         foreach (var wheel in bike.Wheels)
@@ -192,8 +194,8 @@ internal sealed class Riding
         }
         // VehicleSound records significant impacts even when the engine is off.
         bool impact = sound.lastCollisionTime > 0f && Time.time - sound.lastCollisionTime < .25f;
-        Core.Trace($"Cornering speed={velocity.z:F1} side={velocity.x:F1} yaw={yaw:F1} " +
-            $"axis={axis:F2} throttle={bike.currentThrottle:F2} steer={steer:F1} lean={lean:F1} " +
+        Core.Trace($"Cornering speed={velocity.z:F1} side={velocity.x:F1} yaw={yaw:F1} roll={roll:F1} " +
+            $"axis={axis:F2} throttle={bike.currentThrottle:F2} steer={steer:F1} lean={corner.Lean:F1} " +
             $"brake={bike.BrakesApplied} handbrake={bike.HandbrakeApplied} grounded={grounded} " +
             $"slipFront={frontSlip:F2} slipRear={rearSlip:F2} impact={impact}");
     }

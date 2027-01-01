@@ -94,7 +94,8 @@ internal static class Motorcycle
             wheel.transform.position = root.transform.TransformPoint(offset);
             wheel.DriftParticlesEnabled = false;
         }
-        // Reduce lateral load transfer on the narrow chassis under hard cornering.
+        // The narrow frame must stay upright. Only the model and seat bank into turns.
+        bike.Rb.constraints |= RigidbodyConstraints.FreezeRotationZ;
         bike.centerOfMass.localPosition = new Vector3(0, Constants.Ground + .12f, 0);
         Core.Guard("Cheetah handling", () => ApplyHandling(bike));
         bike.reverseMultiplier = .32f;

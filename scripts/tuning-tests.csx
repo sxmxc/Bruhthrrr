@@ -324,32 +324,40 @@ namespace Bruhthrrr
             foreach (int fps in new[] { 20, 60, 144 })
             foreach (int side in new[] { -1, 1 })
             {
-                float lean = 0;
-                void Hold(float axis, bool keyboard = true)
+                var corner = new Cornering();
+                void Ride(float axis, int frames, bool keyboard = true)
                 {
-                    for (int i = 0; i < fps; i++)
-                        lean = Cornering.Lean(lean, side * axis, keyboard, 1f / fps);
+                    for (int i = 0; i < frames; i++)
+                    {
+                        corner.Update(side * axis, keyboard, 1f / fps);
+                        if (Math.Sign(corner.Lean) != -Math.Sign(corner.Bars))
+                            throw new Exception("Rider and bars disagree");
+                    }
                 }
 
-                Hold(.7071f); // W+A or W+D
-                if (-side * lean < 33) throw new Exception("Missing visual lean");
-                float powered = lean;
-                Hold(1);
-                if (lean != powered) throw new Exception("Releasing W changed a held turn");
+                Ride(.7071f, fps); // W+A or W+D
+                if (-side * corner.Lean != 34) throw new Exception("Missing visual lean");
+                Ride(1, 1);
+                if (-side * corner.Lean != 34) throw new Exception("Releasing W changed a held turn");
+
+                // Check the transition itself, including another reversal before settling.
+                int tenth = (int)Math.Ceiling(fps * .1);
+                Ride(-1, tenth);
+                if (side * corner.Lean < 16.9f) throw new Exception("Late turn reversal");
+                Ride(.7071f, tenth);
+                if (-side * corner.Lean < 16.9f) throw new Exception("Late second reversal");
                 for (int i = 0; i < fps; i++)
                 {
-                    float before = lean;
-                    lean = Cornering.Lean(lean, 0, true, 1f / fps);
-                    if (side * lean > 0 || Math.Abs(lean) > Math.Abs(before))
+                    float before = corner.Lean;
+                    Ride(0, 1);
+                    if (side * corner.Lean > 0 || Math.Abs(corner.Lean) > Math.Abs(before))
                         throw new Exception("Overshoot on release");
                 }
-                if (lean != 0) throw new Exception("Residual lean");
-                Hold(.5f, false);
-                if (-side * lean != 17) throw new Exception("Partial controller lean");
-                Hold(-1);
-                if (side * lean < 33) throw new Exception("Sustained reversal");
-                Hold(0);
-                if (lean != 0) throw new Exception("Failed to centre after reversal");
+                if (corner.Lean != 0 || corner.Bars != 0) throw new Exception("Residual turn");
+                Ride(.5f, fps, false);
+                if (-side * corner.Lean != 17) throw new Exception("Partial controller lean");
+                Ride(-.5f, tenth, false);
+                if (side * corner.Lean < 8.4f) throw new Exception("Late stick reversal");
             }
         }
 
