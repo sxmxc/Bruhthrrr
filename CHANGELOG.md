@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.2] - 2027-01-01
+
+- Added three free Biker Finishes for the Chopper. Preview Rally Blue, Charcoal and Ember at the regular paint shop or in Marco’s Bodyshop. Select Standard paint to show the bike’s original colour again.
+- Each bike keeps its own finish in the host’s save. In Steam co-op the host can use the regular paint shop, and players can request finishes through Marco’s on IL2CPP.
+
 ## [1.2.0-alpha.1] - 2027-01-01
 
 - The Chopper now uses the bikers’ engine recording for idle, acceleration and cruising. Letting off the gas lowers the engine note. The game’s car engine remains available if the recording fails to play.

@@ -24,6 +24,9 @@ Start on **IL2CPP** with MelonLoader, S1API.Forked and Bruhthrrr. Run the stock 
 
 ## Save and rejoin
 
+- [ ] Check for `Found 3 textured Chopper finishes`. With the host at the regular paint shop, preview Rally Blue, Charcoal and Ember. Check the tank, mudguard and front shocks. Leave without applying and confirm the previous colour and balance.
+- [ ] Apply a different free finish to each bike. Reload, then restore Standard paint on one. Confirm the original colour, the other bike’s finish, the visiting bikers and the ordinary car paint menu. Buy a regular swatch over a finish and check for one repaint charge. Switch saves and check for leaked previews.
+- [ ] Join a Steam host after a finish is installed. Check the same bike on both peers. A preview should remain local. Apply and remove a finish and verify both views after rejoining.
 - [ ] At the paint shop, check that the whole bike fits above the swatches. Cancel and reopen with a car. Its camera should be unchanged.
 - [ ] Repaint one bike and park the two apart. Reload the save. Check both colours, positions, ownership and the ability to ride each bike.
 - [ ] Return to the menu mid-ride. Load a different save and listen for lingering audio.
@@ -41,6 +44,7 @@ Keep the same Bruhthrrr DLL and restart the game between runs. Check the log bef
 
 ### Garage and handling
 
+- [ ] Open **Biker Finishes** at Marco’s as both host and client. Preview a finish, back out, apply another and check both peers. Restore Standard paint before trying metallic paint. Check that no finish category appears on cars. Repeat after removing both optional mods using the regular paint shop.
 - [ ] With Chassis alone, try a saved bike and a new one. Compare low- and high-speed steering with the stock run. Check the rider’s hands, camera, horn and save/load.
 - [ ] With both mods, open Marco’s with a Chopper and then a car. On the Chopper, **Lighting** replaces **Lights & Looks**. Ride Height, Hydraulics, Suspension, Trunk and Nitro should be absent. The car should keep its usual menu, including rims and tint. Cancel a paint preview and check the camera.
 - [ ] Try engine, brakes, transmission, turbo, steering, weight, tyres, paint and horn on one bike. Watch for floating tools or visible car parts during installation. Check wet and dry handling, reverse, braking and full lock. The second bike and a Cheetah should be unchanged.

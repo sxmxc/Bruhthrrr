@@ -8,7 +8,7 @@ Install Git, PowerShell 7, [just](https://github.com/casey/just), the .NET 10 SD
 2. For a new checkout, copy [example.build.props](../example.build.props) to `local.build.props`. Point both loader roots at the game directory and `MonoAssembliesPath` at the separate `Managed` folder. Leave deployment disabled. Keep this file and all game references local.
 3. Run `just setup` to restore S1Interop 0.1.0 and prepare editor references. Open `Bruhthrrr.sln` with **DualRuntime / Any CPU**. Edit the shared C# source and run `just build`. The project uses S1API.Forked 3.3.0.
 
-S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie generated event repairs to one set of wrappers. The mod subscribes to managed S1API lifecycle events, so the project excludes the unused repairs and keeps runtime validation. Review that exclusion before adding native event subscriptions or upgrading the compiler.
+S1Interop [issue #5](https://github.com/ifBars/S1Interop/issues/5) can tie generated event repairs to one set of wrappers. The mod subscribes to managed S1API lifecycle events. The finish panel passes managed actions to S1API’s `EventHelper` for both button registration and removal. The mod calls no native event accessors, so the project excludes the unused repairs and keeps runtime validation. Review that exclusion before adding native event subscriptions or upgrading the compiler.
 
 ## The Chopper prefab
 
@@ -20,11 +20,13 @@ The paint shop lines up the rear of every vehicle at the same point. [RepaintPre
 
 Keep the native storage reference on the clone with zero slots and disabled trunk interactions. A loading dock registers a stopped bike as occupying the bay and reads its empty item list. Setting storage to null breaks that check.
 
-### Biker finishes under consideration
+### Biker finishes
 
 Schedule I 0.4.9f5 has three textured Chopper finishes. V2 uses `Chopper_Paint02` with `paint02`, V4 uses `Chopper_Paint04` with `paint04` and V5 uses `Chopper_Paint05` with `paint01`. V1 and V3 are solid colours. The same material slots cover the tank, mudguard and front shocks across the variants.
 
-A future Chopper-only **Biker Finishes** selector could use those native materials and offer **Standard paint** to restore the underlying colour. The vanilla shop indexes its buttons and saved paint by `EVehicleColor`. Keep the finish separate, restore the previous selection on cancel and avoid tinting the texture when paint changes. Marco’s exposes category registration and preview, cancel and purchase callbacks. Before enabling purchases, verify that the finish can be saved per vehicle and replicated to joining players, including when the optional mods are absent.
+[BikerFinish.cs](../Vehicles/BikerFinish.cs) reads the native URP texture, metallic and smoothness values into property blocks on the clone’s paint slots. Standard paint restores the original blocks. [FinishPanel.cs](../Vehicles/FinishPanel.cs) keeps the free selector separate from the regular shop’s paid `EVehicleColor` swatches. [FinishMenu.cs](../Vehicles/FinishMenu.cs) registers the same options through [Marco’s public category API](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop#for-mod-authors).
+
+Previews stay local. The host stores the installed variant by vehicle GUID in an S1API saveable. In a Steam lobby the host publishes the variant against each spawned bike’s FishNet object ID. Peers read the lobby value every half second, including after a late join. The base game keeps ownership of paint colours and vehicle saves. The finishes require no packaged textures or extra network prefabs.
 
 ## Saves and ownership
 

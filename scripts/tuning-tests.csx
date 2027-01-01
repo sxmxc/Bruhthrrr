@@ -15,6 +15,11 @@ namespace ScheduleOne.Vehicles
     public class LandVehicle
     {
         public readonly Lamps lights = new();
+        public bool IsPlayerOwned = true, IsSpawned = true, IsServer = true;
+        public Guid GUID = Guid.NewGuid();
+        public readonly PaintSlots Color = new();
+        public LandVehicle NetworkObject => this;
+        public int ObjectId = 42;
         public string VehicleCode = "";
         public static implicit operator bool(LandVehicle? v) => v != null;
     }
@@ -34,6 +39,8 @@ namespace UnityEngine
     public class Transform
     {
         public readonly MeshRenderer Lens = new();
+        public Transform transform => this;
+        public T GetComponent<T>() => (T)(object)Lens;
         public T[] GetComponentsInChildren<T>(bool all) => new[] { (T)(object)Lens };
     }
     public class Lamps
@@ -50,6 +57,7 @@ namespace UnityEngine
     }
     public readonly record struct Color(float r, float g, float b, float a)
     {
+        public static Color white => new(1,1,1,1);
         public float maxColorComponent => Math.Max(r, Math.Max(g, b));
     }
     public static class ColorUtility
@@ -64,9 +72,17 @@ namespace UnityEngine
     {
         public bool isEmpty = true;
         public Color Emission;
+        public Material? Map;
+        public void SetTexture(string key, Material texture)
+        {
+            if (key != "_BaseMap") throw new Exception("Wrong texture");
+            Map = texture;
+            isEmpty = false;
+        }
         public float Intensity = 1f;
         public void SetFloat(string key, float value)
         {
+            if (key is "_Metallic" or "_Smoothness") return;
             if (key != "_EmissionIntensity") throw new Exception("Unexpected lamp property");
             Intensity = value;
             isEmpty = false;
@@ -80,6 +96,8 @@ namespace UnityEngine
     public class Material
     {
         public string name = "";
+        public Material GetTexture(string key) => this;
+        public float GetFloat(string key) => 1;
         public Color GetColor(string name) => new(30, 20, 10, 0);
         public static implicit operator bool(Material? value) => value != null;
     }
@@ -88,9 +106,12 @@ namespace UnityEngine
         public string name = "Chopper_Handlebars01_LOD0";
         public Material[] sharedMaterials = { new(), new() { name = "Headlight_Round" } };
         public MaterialPropertyBlock? Block;
+        public Material sharedMaterial => sharedMaterials[0];
+        public static implicit operator bool(MeshRenderer? value) => value != null;
         public void GetPropertyBlock(MaterialPropertyBlock value, int slot)
         {
             value.isEmpty = Block == null;
+            value.Map = Block?.Map;
             value.Intensity = Block?.Intensity ?? 1f;
             value.Emission = Block?.Emission ?? default;
         }
@@ -123,7 +144,11 @@ namespace MarcosBodyshop.Api
 {
     public sealed class BodyshopEntry
     {
-        public string Id = "";
+        public string Id = "", Label = "";
+        public int Price;
+        public Func<LandVehicle, bool> Installed = null!;
+        public Action<LandVehicle> Preview = null!, EndPreview = null!;
+        public Func<LandVehicle, string?> Apply = null!;
     }
 
     public sealed class BodyshopCategory
@@ -131,20 +156,25 @@ namespace MarcosBodyshop.Api
         public string Id = "", Label = "", Garage = "", Icon = "";
         public int Order = 200;
         public object? Camera, Locked;
+        public Action<LandVehicle>? Left;
         public Func<LandVehicle, bool>? AppliesTo;
         public Func<LandVehicle, IEnumerable<BodyshopEntry>> Entries = null!;
     }
 
     public static class BodyshopApi
     {
-        public static BodyshopCategory? Lights;
+        public static BodyshopCategory? Lights, Finishes;
         public static readonly BodyshopEntry[] Items = new[] {
             "xenon_stock", "xenon_blue", "neon_stock", "neon_red", "neonsides_lr",
             "rims_red", "tint_dark", "smoke_red", "unrelated"
         }.Select(id => new BodyshopEntry { Id = id }).ToArray();
         public static BodyshopCategory? Category(string id) => id == "looks"
             ? new BodyshopCategory { Entries = v => Items } : null;
-        public static void RegisterCategory(BodyshopCategory category) => Lights = category;
+        public static void RegisterCategory(BodyshopCategory category)
+        {
+            if (category.Id == "bruhthrrr_finishes") Finishes = category;
+            else Lights = category;
+        }
         public static readonly System.Collections.Generic.Dictionary<string, Func<LandVehicle, string?>> Rules = new();
         public static void Gate(string id, Func<LandVehicle, string?> rule) => Rules.Add(id, rule);
     }
@@ -392,6 +422,7 @@ namespace Bruhthrrr
             CheckMenu(bike, donor, true);
             CheckXenon(bike, donor);
             CheckCornering();
+            FinishTests.Run(bike, donor);
             foreach (string id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })
                 if (rules[id](bike) != "" || rules[id](donor) != null)
                     throw new Exception("Wrong vehicle filter for " + id);

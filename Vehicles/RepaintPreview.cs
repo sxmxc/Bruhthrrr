@@ -28,6 +28,7 @@ internal static class RepaintPreview
         var center = menu.currentVehicle.transform.position;
         camera.OverrideTransform(position, Quaternion.LookRotation(center - position, Vector3.up), 0f);
         camera.OverrideFOV(38f, 0f);
+        Core.Guard("Chopper finish panel", () => FinishPanel.Open(menu));
         Core.Trace("Centered repaint preview on the Chopper.");
     }
 }

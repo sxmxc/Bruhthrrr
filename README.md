@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**Testing in 1.2.0-alpha.1** — motorcycle sounds from idle to cruising speed, smoother recovery after a steering correction, less aggressive high-speed steering on upgraded bikes and a fix for loading bay errors.
+**Testing in 1.2.0-alpha.2** — three free biker finishes alongside the new engine sounds, smoother steering corrections and loading bay fix.
 
 ## Install
 
@@ -16,8 +16,8 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.1-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.1-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.1-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.1-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.2-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.2-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.2-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.2-Mono.zip) |
 
 ## Buy and ride
 
@@ -26,6 +26,12 @@ Ask Jeremy to buy a vehicle. Look for **Chopper** between Shitbox and Veeper. Je
 Use the usual driving controls. Hold a turn and the bike leans with you, up to 34° at speed. Let go and it eases upright. Press **H** to toggle the headlight. The regular paint shop can repaint the tank and rear mudguard.
 
 **Co-op is experimental.** Only the host can buy a Chopper. Everyone needs the same mods in the same load order.
+
+### Biker finishes
+
+At the regular paint shop, use **Biker Finishes** to preview **Rally Blue**, **Charcoal** or **Ember**. Select **Apply finish** to keep it for free, or leave to cancel. **Standard paint** reveals your saved colour. Buying a regular paint swatch replaces the finish and costs the usual repaint fee.
+
+Each Chopper remembers its own finish. In Steam co-op, the host gets the regular shop panel. With Marco’s Bodyshop on IL2CPP, other players can also choose **Biker Finishes** through Marco’s menu. Switch back to **Standard paint** before trying Marco’s base paint colours.
 
 <p align="center">
   <img src="media/hyland-auto-chopper-listing.png" width="40%" alt="Jeremy’s vehicle list with the $7,500 Chopper selected">

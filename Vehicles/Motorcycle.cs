@@ -17,7 +17,8 @@ internal static class Motorcycle
     internal static void Build(GameObject root) => Core.Guard("Chopper construction", () =>
     {
         var bike = root.GetComponent<LandVehicle>();
-        var source = FindSource();
+        var source = FindSource(Constants.Source);
+        Core.Guard("Biker finishes", BikerFinish.Prepare);
         var model = Part(source.transform, Constants.Model);
         var seat = source.Seat.SittingPoint;
         var axle = Part(model, "Wheel_Front");
@@ -134,7 +135,7 @@ internal static class Motorcycle
         Core.Log($"Chopper handling set from Cheetah, gearing={bike.diffGearing:F2}, top speed={bike.TopSpeed}.");
     }
 
-    private static Motorbike FindSource()
+    internal static Motorbike FindSource(string name)
     {
         var network = FishNet.InstanceFinder.NetworkManager;
         if (network && network.SpawnablePrefabs != null)
@@ -144,13 +145,13 @@ internal static class Motorcycle
             for (int i = 0; i < count; i++)
             {
                 var prefab = prefabs.GetObject(true, i);
-                if (prefab && prefab.name == Constants.Source && !prefab.gameObject.scene.IsValid())
+                if (prefab && prefab.name == name && !prefab.gameObject.scene.IsValid())
                     return prefab.GetComponent<Motorbike>();
             }
         }
         foreach (var prop in Resources.FindObjectsOfTypeAll<Motorbike>())
-            if (prop.name == Constants.Source && !prop.gameObject.scene.IsValid()) return prop;
-        throw new InvalidOperationException($"Native {Constants.Source} prefab unavailable. Sales disabled.");
+            if (prop.name == name && !prop.gameObject.scene.IsValid()) return prop;
+        throw new InvalidOperationException($"Native {name} prefab unavailable.");
     }
 
     internal static Transform Part(Transform root, string name)

@@ -14,6 +14,7 @@ internal sealed class Riding
     private readonly WheelCollider[] contacts;
     private readonly MotorcycleAudio audio;
     private Headlamp? headlamp;
+    private BikerFinish? finish;
     private Player? rider;
     private Handlebars? hands;
     private bool previousVisibility;
@@ -26,6 +27,7 @@ internal sealed class Riding
         bike = vehicle;
         contacts = bike.GetComponentsInChildren<WheelCollider>(true);
         audio = new MotorcycleAudio(vehicle);
+        Core.Guard("Chopper finish", () => finish = new BikerFinish(bike));
         model = Motorcycle.Part(bike.transform, Constants.Model);
         Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
         pivot = Motorcycle.Part(model, "Pivot");
@@ -35,6 +37,13 @@ internal sealed class Riding
     }
 
     internal static void Add(LandVehicle bike) => active.Add(new Riding(bike));
+
+    internal static BikerFinish? FinishOf(LandVehicle bike)
+    {
+        foreach (var ride in active)
+            if (ride.bike == bike) return ride.finish;
+        return null;
+    }
 
     internal static void Remove(LandVehicle bike)
     {
@@ -71,6 +80,7 @@ internal sealed class Riding
     private void Stop()
     {
         if (headlamp is { } lamp) Core.Guard("Headlamp reset", lamp.Restore);
+        if (finish is { } paint) Core.Guard("Finish reset", paint.Restore);
         audio.Stop();
         if (bike && bike.LocalPlayerIsInVehicle && Player.Local)
             Core.Guard("Native dismount", bike.ExitVehicle);
@@ -101,6 +111,11 @@ internal sealed class Riding
                 Core.Guard("Headlamp reset", lamp.Restore);
                 headlamp = null;
             }
+        }
+        if (finish is { } paint)
+        {
+            try { paint.Update(); }
+            catch (Exception ex) { Core.Warn("Finish update", ex); finish = null; }
         }
         audio.Update(bike);
         var driver = bike.DriverPlayer;

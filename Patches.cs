@@ -27,8 +27,18 @@ internal static class Patches
         Hook(typeof(DialogueHandler_VehicleSalesman), "ModifyDialogueText", nameof(Confirmation), true);
         Ready = true;
         Core.Guard("Repaint preview hook", () =>
-            Hook(typeof(VehicleModMenu), "Open", nameof(Repaint), false));
+        {
+            Hook(typeof(VehicleModMenu), "ColorClicked", nameof(PaintSelected), false);
+            Hook(typeof(VehicleModMenu), "ConfirmButtonClicked", nameof(PaintBought), false);
+            Hook(typeof(VehicleModMenu), "Open", nameof(Repaint), false);
+        });
     }
+
+    private static void PaintSelected(VehicleModMenu __instance) =>
+        Core.Guard("Preview base colour", () => FinishPanel.PaintSelected(__instance));
+
+    private static void PaintBought(VehicleModMenu __instance) =>
+        Core.Guard("Restore base colour", () => FinishPanel.PaintBought(__instance));
 
     private static void Repaint(VehicleModMenu __instance, LandVehicle __0) =>
         RepaintPreview.Pending = __0 && __0.VehicleCode == Constants.Code ? __instance : null;

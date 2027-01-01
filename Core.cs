@@ -55,6 +55,8 @@ public sealed class Core : MelonMod
     {
         warnings.Clear();
         RepaintPreview.Pending = null;
+        Guard("Finish panel cleanup", FinishPanel.Close);
+        FinishSave.Reset();
         Guard("World cleanup", Sales.Reset);
         Guard("Rider cleanup", Riding.Reset);
     }
@@ -62,6 +64,7 @@ public sealed class Core : MelonMod
     public override void OnLateUpdate()
     {
         Riding.Update();
+        if (FinishPanel.Active) Guard("Finish panel", FinishPanel.Frame);
         if (RepaintPreview.Pending != null) Guard("Repaint preview", RepaintPreview.Frame);
     }
 

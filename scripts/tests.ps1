@@ -35,16 +35,17 @@ Add-Type -TypeDefinition ($loopTests + "`n" + ($source -join "`n") + "`nnamespac
 [Bruhthrrr.AudioTests]::Run()
 Write-Host 'Rev envelope and streamed loop tests passed.'
 # Compile the real handling and compatibility logic against isolated stand-ins.
-$source = foreach ($name in 'Tuning','LightingMenu','Cornering','Xenon','Headlamp') {
+$source = foreach ($name in 'Tuning','LightingMenu','Cornering','Xenon','Headlamp','BikerFinish','FinishSave','FinishMenu') {
     $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
     "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
 }
 $constants = Get-Content -Raw "$PSScriptRoot/../Utils/Constants.cs"
 $source += $constants.Replace('namespace Bruhthrrr.Utils;', 'namespace Bruhthrrr.Utils {') + "`n}"
 $tests = Get-Content -Raw "$PSScriptRoot/tuning-tests.csx"
+$tests += Get-Content -Raw "$PSScriptRoot/finish-tests.csx"
 Add-Type -TypeDefinition ($tests + "`n" + ($source -join "`n"))
 [Bruhthrrr.TuningTests]::Run()
-Write-Host 'Cornering, optional tuning and lighting tests passed.'
+Write-Host 'Cornering, optional tuning, lighting and finish tests passed.'
 if (!(Get-Command Test-Packages -ErrorAction Ignore)) { return }
 $temp = New-Item -ItemType Directory -Path "obj/test-$([guid]::NewGuid())"
 try {
