@@ -3,6 +3,26 @@ using Bruhthrrr.Utils;
 
 namespace Bruhthrrr;
 
+// Measure the axle slope in chassis space. Averaging both axles cancels pitch,
+// and equal suspension travel on a banked road gives zero roll.
+internal struct SuspensionRoll
+{
+    private int left, right;
+    private float span, rise;
+
+    internal void Add(float x, float y)
+    {
+        if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y)) return;
+        if (x < 0f) { left++; span -= x; rise += y; }
+        else if (x > 0f) { right++; span += x; rise -= y; }
+    }
+
+    // In the bike's frame, a positive body roll puts the left hubs higher.
+    internal float Degrees => left == 2 && right == 2 && span > .1f
+        ? Math.Clamp((float)(Math.Atan2(rise, span) * 180 / Math.PI), -12f, 12f)
+        : 0f;
+}
+
 // Only the visual model banks. The native vehicle continues to steer and simulate all four contacts.
 internal sealed class Cornering
 {

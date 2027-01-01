@@ -322,6 +322,48 @@ namespace Bruhthrrr
             if (calls != 2) throw new Exception("Affected a donor light");
         }
 
+        private static void CheckSuspension()
+        {
+            static float Measure(float heightDifference)
+            {
+                var hubs = new SuspensionRoll();
+                // Front and rear are at different heights during acceleration.
+                float half = Constants.Track / 2;
+                hubs.Add(half, -.2f);
+                hubs.Add(-half, -.4f + heightDifference);
+                hubs.Add(-half, -.2f + heightDifference);
+                hubs.Add(half, -.4f);
+                return hubs.Degrees;
+            }
+
+            float rise = Constants.Track * (float)Math.Tan(6 * Math.PI / 180);
+            if (Math.Abs(Measure(0)) > .001 || Math.Abs(Measure(rise) - 6) > .001 ||
+                Math.Abs(Measure(-rise) + 6) > .001 || Measure(1) != 12 || Measure(-1) != -12)
+                throw new Exception("Hub roll sign, acceleration pitch cancellation or kerb limit");
+
+            var partial = new SuspensionRoll();
+            partial.Add(-.33f, .1f);
+            partial.Add(-.33f, .1f);
+            partial.Add(.33f, 0);
+            partial.Add(.33f, float.NaN);
+            if (partial.Degrees != 0) throw new Exception("Incomplete suspension should skip compensation");
+            partial.Add(-.33f, 0);
+            if (partial.Degrees != 0) throw new Exception("Unbalanced suspension should skip compensation");
+
+            foreach (var side in new[] { -1, 1 })
+            {
+                var corner = new Cornering();
+                corner.Step(1f / 60, 0, side, 0);
+                for (int frame = 1; frame <= 120; frame++)
+                {
+                    corner.Step(1f / 60, frame * .2f, side, 15 * side);
+                    float bank = corner.ModelLean(Measure(side * rise));
+                    if (float.IsNaN(bank) || bank * side >= 0 || Math.Abs(bank) > 34)
+                        throw new Exception("Invalid bank pulling away with steering held");
+                }
+            }
+        }
+
         private static void CheckCornering()
         {
             if (Cornering.Lock(0, 1.3f, 1) != 36 || Cornering.Lock(60, 1, 1) != 16 ||
@@ -421,6 +463,7 @@ namespace Bruhthrrr
             Tuning.Initialize(mods, mods, true);
             CheckMenu(bike, donor, true);
             CheckXenon(bike, donor);
+            CheckSuspension();
             CheckCornering();
             FinishTests.Run(bike, donor);
             foreach (string id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })

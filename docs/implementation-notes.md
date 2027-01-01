@@ -54,7 +54,9 @@ The bikers’ `BurnoutSFX` is one streamed recording. [MotorcycleAudio.cs](../Ve
 
 The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Road speed, input and yaw determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
 
-On reversal the model starts to straighten while the wheels return to centre. Bounding the spring velocity prevents overshoot when the target changes. The model compensates for up to 12° of body roll relative to the average wheel contact normal. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
+On reversal the model starts to straighten while the wheels return to centre. Bounding the spring velocity prevents overshoot when the target changes. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
+
+The game positions the four hidden wheel models during physics updates. The difference in average left and right hub heights in chassis space gives an estimate of body roll. Compensation is capped at 12° and fades to zero if either side lacks a pair of valid hubs. The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
 
 ## Optional tuning on IL2CPP
 

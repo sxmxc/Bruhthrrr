@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.3] - 2027-01-01
+
+- Fixed an IL2CPP crash when the Chopper began leaning, including while pulling away with steering held. The bike now estimates body roll from the wheel positions the game already calculates.
+
 ## [1.2.0-alpha.2] - 2027-01-01
 
 - Added three free Biker Finishes for the Chopper. Preview Rally Blue, Charcoal and Ember at the regular paint shop or in Marco’s Bodyshop. Select Standard paint to show the bike’s original colour again.

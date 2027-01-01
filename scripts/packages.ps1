@@ -13,6 +13,10 @@ $outputs = @{
 }
 
 function Test-PortableModule($module) {
+    # The 0.4.9f5 IL2CPP wrapper for this out parameter crashed on the first lean.
+    if ($module.GetMemberReferences().Where({
+        $_.DeclaringType.FullName -eq 'UnityEngine.WheelCollider' -and $_.Name -eq 'GetGroundHit'
+    }).Count) { throw 'Unsafe WheelCollider.GetGroundHit binding in the IL2CPP build.' }
     $calls = $module.GetType('<Module>').Methods.Body.Instructions.Operand.FullName
     $types = @($module.Types.FullName) + @($module.GetTypeReferences().FullName)
     if ($types -match 'S1InteropEventRepair' -or $calls -match 'EventRepair') {

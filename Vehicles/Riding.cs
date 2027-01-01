@@ -11,7 +11,7 @@ internal sealed class Riding
     private static readonly List<Riding> active = new();
     private readonly LandVehicle bike;
     private readonly Transform model, pivot, front, rear;
-    private readonly WheelCollider[] contacts;
+    private readonly List<Transform> hubs = new(4);
     private readonly MotorcycleAudio audio;
     private Headlamp? headlamp;
     private BikerFinish? finish;
@@ -25,7 +25,8 @@ internal sealed class Riding
     private Riding(LandVehicle vehicle)
     {
         bike = vehicle;
-        contacts = bike.GetComponentsInChildren<WheelCollider>(true);
+        foreach (var wheel in bike.GetComponentsInChildren<Wheel>(true))
+            if (wheel.wheelModel) hubs.Add(wheel.wheelModel);
         audio = new MotorcycleAudio(vehicle);
         Core.Guard("Chopper finish", () => finish = new BikerFinish(bike));
         model = Motorcycle.Part(bike.transform, Constants.Model);
@@ -169,8 +170,8 @@ internal sealed class Riding
         float yaw = dt > 0f ? Mathf.DeltaAngle(heading, current) / dt : 0f;
         heading = current;
         corner.Step(dt, roadSpeed, input, yaw);
-        // Smooth contact changes over kerbs without changing the rigidbody.
-        roll = corner.Lean == 0f ? 0f : Mathf.MoveTowards(roll, RoadRoll(), dt * 90f);
+        // Smooth suspension changes over kerbs without changing the rigidbody.
+        roll = corner.Lean == 0f ? 0f : Mathf.MoveTowards(roll, EstimateRoll(), dt * 90f);
         float bank = corner.ModelLean(roll);
         model.localRotation = Quaternion.Euler(0, 180, bank);
         // Preserve the original handlebar travel at full lock so both grips stay within reach.
@@ -197,20 +198,18 @@ internal sealed class Riding
         }
     }
 
-    private float RoadRoll()
+    private float EstimateRoll()
     {
-        // Use the road as the reference so a banked surface doesn't count as body roll.
-        var normal = Vector3.zero;
-        int hits = 0;
-        foreach (var wheel in contacts)
-        {
-            if (!wheel.enabled || !wheel.GetGroundHit(out var hit)) continue;
-            normal += hit.normal;
-            hits++;
-        }
-        if (hits < 2) return 0f;
+        // Wheel.FixedUpdateWheel already positions the hidden donor hubs. Reading
+        // transforms avoids marshalling WheelHit through the crashing IL2CPP wrapper.
         var frame = bike.transform;
-        var forward = frame.forward;
-        return Vector3.SignedAngle(Vector3.ProjectOnPlane(normal, forward), frame.up, forward);
+        var suspension = new SuspensionRoll();
+        foreach (var hub in hubs)
+        {
+            if (!hub) return 0f;
+            var local = frame.InverseTransformPoint(hub.position);
+            suspension.Add(local.x, local.y);
+        }
+        return suspension.Degrees;
     }
 }

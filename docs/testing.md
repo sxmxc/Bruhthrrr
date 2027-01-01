@@ -12,6 +12,7 @@ Start on **IL2CPP** with MelonLoader, S1API.Forked and Bruhthrrr. Run the stock 
 
 ## Ride and park
 
+- [ ] On IL2CPP, start from a stop holding **A** as you press the gas. Repeat with **D**, then accelerate straight and steer after picking up speed. Repeat on the upgraded bike. Check that the game stays responsive through the first lean and subsequent reversals. With debug logging enabled, check for continued cornering lines after the first throttle rev.
 - [ ] Mount with an item equipped. Check both hands on the grips at full lock from behind and from each side. Dismount and repeat.
 - [ ] Listen for one rev on startup. Tap the gas during startup, twice in quick succession and again above 12 km/h. Each press should give a short rev that fades before the tyre squeal. Repeat while stationary to rule out wheel slip.
 - [ ] Hold the gas, release, brake and reverse. Listen for clicks, repeated revs or overlapping sounds. Dismount mid-rev and restart. Check the FX volume slider and pause menu.
