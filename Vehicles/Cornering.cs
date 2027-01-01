@@ -11,9 +11,31 @@ internal sealed class Cornering
 
     internal static float Lock(float speed, float steering, float gearing)
     {
-        float t = Math.Clamp(Math.Abs(speed) / (Constants.TopSpeed * gearing), 0f, 1f);
-        float angle = Constants.Steering + (16f - Constants.Steering) * t * t * (3f - 2f * t);
-        return Math.Min(Constants.Steering, angle * steering);
+        float stock = StockLock(speed);
+        float tuned = Math.Min(Constants.Steering, StockLock(speed / gearing) * steering);
+        // Fade extra lock by actual road speed, even with a longer transmission.
+        float fade = Math.Clamp((Math.Abs(speed) - 20f) / 40f, 0f, 1f);
+        return tuned - Math.Max(0f, tuned - stock) * fade * fade * (3f - 2f * fade);
+    }
+
+    private static float StockLock(float speed)
+    {
+        float t = Math.Clamp(Math.Abs(speed) / Constants.TopSpeed, 0f, 1f);
+        return Constants.Steering + (16f - Constants.Steering) * t * t * (3f - 2f * t);
+    }
+
+    // The native steering RPC can leave up to three degrees unsent on release.
+    internal static float RemoteInput(float turn, float limit) =>
+        Math.Sign(turn) * Math.Clamp((Math.Abs(turn) - 3f) / Math.Max(1f, limit - 3f), 0f, 1f);
+
+    // Centre first if the wheels are still turned the other way.
+    internal static float DriverInput(float input, float turn) =>
+        Math.Abs(turn) > 1f && input * turn < 0f ? 0f : input;
+
+    internal float ModelLean(float roll)
+    {
+        float correction = Math.Clamp(roll, -12f, 12f) * Math.Min(1f, Math.Abs(Lean) / 12f);
+        return Math.Clamp(Lean - correction, -Constants.MaxLean, Constants.MaxLean);
     }
 
     internal void Step(float dt, float speed, float input, float yawRate)
@@ -34,6 +56,10 @@ internal sealed class Cornering
         // Exact critically damped spring step. About 0.4 s to bank and 0.53 s to recover (95%).
         float rate = Math.Abs(target) < Math.Abs(Lean) && target * Lean >= 0f ? 9f : 12f;
         float offset = Lean - target;
+        // A new target can leave the old spring velocity pointing away from it
+        // or fast enough to cross it. Keep the solution monotone on release.
+        float bound = -rate * offset;
+        velocity = Math.Clamp(velocity, Math.Min(0f, bound), Math.Max(0f, bound));
         float change = (velocity + rate * offset) * dt;
         float decay = (float)Math.Exp(-rate * dt);
         Lean = target + (offset + change) * decay;

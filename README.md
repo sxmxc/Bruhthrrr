@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**New in 1.1.0** — tighter low-speed turns, a lean that lasts through the bend, and optional tuning at [Marco’s Bodyshop](#optional-tuning-on-il2cpp). The headlamp finally goes dark when you switch it off.
+**Testing in 1.2.0-alpha.1** — motorcycle sounds from idle to cruising speed, smoother recovery after a steering correction, less aggressive high-speed steering on upgraded bikes and a fix for loading bay errors.
 
 ## Install
 
@@ -16,8 +16,8 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.1.0-Il2cpp.zip](packages/Bruhthrrr-1.1.0-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.1.0-Mono.zip](packages/Bruhthrrr-1.1.0-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.1-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.1-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.1-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.1-Mono.zip) |
 
 ## Buy and ride
 

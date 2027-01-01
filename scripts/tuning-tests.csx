@@ -297,6 +297,12 @@ namespace Bruhthrrr
             if (Cornering.Lock(0, 1.3f, 1) != 36 || Cornering.Lock(60, 1, 1) != 16 ||
                 Cornering.Lock(30, 1, 1) >= Cornering.Lock(30, 1, 1.3f))
                 throw new Exception("Steering limits or gearing changed");
+            if (Cornering.Lock(20, 1.3f, 1.3f) != 36 || Cornering.Lock(60, 1.3f, 1.3f) != 16 ||
+                Cornering.Lock(78, 1.3f, 1.3f) != 16 || Cornering.Lock(40, 1.3f, 1.3f) >= 28)
+                throw new Exception("Tuned lock did not taper with road speed");
+            if (Cornering.DriverInput(-1, 9) != 0 || Cornering.DriverInput(-1, .5f) != -1 ||
+                Cornering.RemoteInput(-3, 16) != 0 || Cornering.RemoteInput(16, 16) != 1)
+                throw new Exception("Wheel reversal or replicated steering dead zone");
             foreach (int fps in new[] { 20, 60, 144 })
             {
                 var turn = new Cornering();
@@ -322,6 +328,33 @@ namespace Bruhthrrr
                 if (turn.Lean != 0) throw new Exception("Did not recover at stop");
                 Hold(1, -20, 1);
                 if (Math.Abs(turn.Lean) > 3.01) throw new Exception("Excess reverse lean");
+
+                foreach (int side in new[] { -1, 1 })
+                foreach (int ms in new[] { 0, 50, 100, 133, 150, 200 })
+                {
+                    Hold(2, 60, side);
+                    float roll = -12 * side;
+                    if (Math.Abs(turn.ModelLean(roll) + roll - turn.Lean) > .01)
+                        throw new Exception("Body roll compounded visual lean");
+                    for (int i = 0; i < Math.Round(ms * fps / 1000.0); i++)
+                        turn.Step(1f / fps, 60, -side, 0);
+                    Recover();
+                    Hold(1f / fps, 60, side);
+                    Recover();
+                }
+
+                void Recover()
+                {
+                    for (int i = 0; i < 2 * fps; i++)
+                    {
+                        float before = turn.Lean;
+                        turn.Step(1f / fps, 60, 0, 45);
+                        if (turn.Lean * before < 0 || Math.Abs(turn.Lean) > Math.Abs(before))
+                            throw new Exception($"Overshoot at {fps} FPS: {before} to {turn.Lean}");
+                    }
+                    if (turn.Lean != 0 || turn.ModelLean(10) != 0)
+                        throw new Exception("Residual lean after correction");
+                }
             }
         }
 

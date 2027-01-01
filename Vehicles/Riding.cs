@@ -11,18 +11,20 @@ internal sealed class Riding
     private static readonly List<Riding> active = new();
     private readonly LandVehicle bike;
     private readonly Transform model, pivot, front, rear;
+    private readonly WheelCollider[] contacts;
     private readonly MotorcycleAudio audio;
     private Headlamp? headlamp;
     private Player? rider;
     private Handlebars? hands;
     private bool previousVisibility;
     private readonly Cornering corner = new();
-    private float spin, heading, nextTrace;
+    private float spin, heading, nextTrace, roll;
     private float steering = 1f, gearing = 1f, nextTuningRead;
 
     private Riding(LandVehicle vehicle)
     {
         bike = vehicle;
+        contacts = bike.GetComponentsInChildren<WheelCollider>(true);
         audio = new MotorcycleAudio(vehicle);
         model = Motorcycle.Part(bike.transform, Constants.Model);
         Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
@@ -134,14 +136,15 @@ internal sealed class Riding
             nextTuningRead = Time.unscaledTime + .5f;
         }
         float limit = Cornering.Lock(speed, steering, gearing);
-        float input = rider ? Mathf.Clamp(turn / Mathf.Max(1f, limit), -1f, 1f) : 0f;
+        float input = rider ? Cornering.RemoteInput(turn, limit) : 0f;
         float roadSpeed = speed;
         if (bike.LocalPlayerIsDriver && rider != null)
         {
             bike.maxSteeringAngle = limit;
+            input = Mathf.Clamp(turn / Mathf.Max(1f, limit), -1f, 1f);
             if (!bike.overrideControls && bike.State != null && bike.State.IsAcceptingInput &&
                 !rider.IsTased && !rider.Seizure && !rider.Disoriented)
-                input = GameInput.MotionAxis.x;
+                input = Cornering.DriverInput(GameInput.MotionAxis.x, turn);
             if (speed > 0f)
                 roadSpeed = Vector3.ProjectOnPlane(bike.Rb.velocity, Vector3.up).magnitude * 3.6f;
         }
@@ -151,13 +154,16 @@ internal sealed class Riding
         float yaw = dt > 0f ? Mathf.DeltaAngle(heading, current) / dt : 0f;
         heading = current;
         corner.Step(dt, roadSpeed, input, yaw);
-        model.localRotation = Quaternion.Euler(0, 180, corner.Lean);
+        // Smooth contact changes over kerbs without changing the rigidbody.
+        roll = corner.Lean == 0f ? 0f : Mathf.MoveTowards(roll, RoadRoll(), dt * 90f);
+        float bank = corner.ModelLean(roll);
+        model.localRotation = Quaternion.Euler(0, 180, bank);
         // Preserve the original handlebar travel at full lock so both grips stay within reach.
         pivot.localRotation = Quaternion.Euler(0, Mathf.Clamp(turn / Constants.Steering, -1f, 1f) * 20.8f, 0);
         if (Core.DebugEnabled && rider && Time.unscaledTime >= nextTrace)
         {
             nextTrace = Time.unscaledTime + .5f;
-            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} road={roadSpeed:F1} input={input:F2} steer={turn:F1}/{limit:F1} yaw={yaw:F1} lean={corner.Lean:F1}");
+            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} road={roadSpeed:F1} input={input:F2} steer={turn:F1}/{limit:F1} yaw={yaw:F1} lean={corner.Lean:F1} roll={roll:F1} model={bank:F1}");
         }
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
@@ -174,5 +180,22 @@ internal sealed class Riding
                 Core.Warn("Chopper grip tracking", ex);
             }
         }
+    }
+
+    private float RoadRoll()
+    {
+        // Use the road as the reference so a banked surface doesn't count as body roll.
+        var normal = Vector3.zero;
+        int hits = 0;
+        foreach (var wheel in contacts)
+        {
+            if (!wheel.enabled || !wheel.GetGroundHit(out var hit)) continue;
+            normal += hit.normal;
+            hits++;
+        }
+        if (hits < 2) return 0f;
+        var frame = bike.transform;
+        var forward = frame.forward;
+        return Vector3.SignedAngle(Vector3.ProjectOnPlane(normal, forward), frame.up, forward);
     }
 }

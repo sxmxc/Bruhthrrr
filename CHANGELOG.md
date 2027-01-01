@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.1] - 2027-01-01
+
+- The Chopper now uses the bikers’ engine recording for idle, acceleration and cruising. Letting off the gas lowers the engine note. The game’s car engine remains available if the recording fails to play.
+- Fixed a lean overshoot after quick steering corrections. The bike accounts for body roll on the road, and other riders should see it straighten after a turn.
+- Steering upgrades retain their low-speed benefit and taper back to the stock limit at 60 km/h.
+- Fixed an error when a loading bay detects a Chopper. The bike still has no usable trunk.
+
 ## [1.1.0] - 2026-12-27
 
 - The Chopper turns tighter at low speed and holds its lean through long bends. It banks up to 34° and eases upright when you let go.

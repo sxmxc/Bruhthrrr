@@ -33,8 +33,9 @@ internal static class Motorcycle
         foreach (var mesh in root.GetComponentsInChildren<MeshCollider>(true)) mesh.enabled = false;
         foreach (var trunk in root.GetComponentsInChildren<StorageEntityInteractable>(true))
             trunk.gameObject.SetActive(false);
+        // LoadingDock.SetOccupant always reads Storage.ItemSlots. Awake will build
+        // an empty list on the clone, with no usable trunk or cargo to save.
         bike.Storage.SlotCount = 0;
-        bike.Storage = null!;
 
         // Keep the donor wheel visuals hidden. Their transforms still drive
         // native suspension, skid detection and parked wheel collision.
@@ -57,7 +58,7 @@ internal static class Motorcycle
         for (int i = 0; i < paint.Count; i++) bike.Color.BodyMeshes[i] = paint[i];
 
         var driver = bike.Seats[0];
-        bike.Seats = new[] { driver };
+        bike.Seats = [driver];
         driver.transform.SetParent(visual.transform, false);
         driver.transform.localPosition = model.InverseTransformPoint(seat.position);
         driver.transform.localRotation = Quaternion.identity;
@@ -168,11 +169,11 @@ internal static class Motorcycle
         head.transform.localRotation = Quaternion.identity;
         head.transform.localScale = Vector3.one;
         head.gameObject.SetActive(true);
-        bike.lights.headLightSources = new[] { head };
+        bike.lights.headLightSources = [head];
         var brake = bike.lights.brakeLightSources[0];
         brake.transform.SetParent(model, false);
         brake.transform.localPosition = new Vector3(0, .79f, -1.15f);
         brake.gameObject.SetActive(true);
-        bike.lights.brakeLightSources = new[] { brake };
+        bike.lights.brakeLightSources = [brake];
     }
 }

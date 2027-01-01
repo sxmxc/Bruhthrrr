@@ -18,6 +18,14 @@ The clone keeps four hidden wheels on a narrow track. It uses the Cheetah’s dr
 
 The paint shop lines up the rear of every vehicle at the same point. [RepaintPreview.cs](../Vehicles/RepaintPreview.cs) centres the camera on the shorter bike once the shop opens.
 
+Keep the native storage reference on the clone with zero slots and disabled trunk interactions. A loading dock registers a stopped bike as occupying the bay and reads its empty item list. Setting storage to null breaks that check.
+
+### Biker finishes under consideration
+
+Schedule I 0.4.9f5 has three textured Chopper finishes. V2 uses `Chopper_Paint02` with `paint02`, V4 uses `Chopper_Paint04` with `paint04` and V5 uses `Chopper_Paint05` with `paint01`. V1 and V3 are solid colours. The same material slots cover the tank, mudguard and front shocks across the variants.
+
+A future Chopper-only **Biker Finishes** selector could use those native materials and offer **Standard paint** to restore the underlying colour. The vanilla shop indexes its buttons and saved paint by `EVehicleColor`. Keep the finish separate, restore the previous selection on cancel and avoid tinting the texture when paint changes. Marco’s exposes category registration and preview, cancel and purchase callbacks. Before enabling purchases, verify that the finish can be saved per vehicle and replicated to joining players, including when the optional mods are absent.
+
 ## Saves and ownership
 
 Keep **`voidmoose_bruhthrrr_chopper`** stable. Schedule I saves this code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so [Core.cs](../Core.cs) registers the same type on every peer at startup, before looking for optional mods.
@@ -34,13 +42,17 @@ Chassis stores upgrades separately. With Chassis absent, the game can still load
 
 `LandVehicle.Start` and `OnDestroy` add and remove bikes from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grips are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-The bikers’ `BurnoutSFX` is one 35-second recording. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and each throttle press. It fades out before the tyre squeal and before restarting. The donor supplies the idle and moving engine sounds. Remote throttle presses are estimated from speed changes.
+The bikers’ `BurnoutSFX` is one streamed recording. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and each throttle press. [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates two sources on the clone. They crossfade between idle (33.66–34.71 s), acceleration (6.16–8.32 s) and cruising (21.85–23.28 s). The game supplies the clip and mixer. A failed seek restores the donor engine.
+
+[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) estimates remote demand from speed changes. A sustained speed plateau settles into cruise even with the gas held. Releasing the gas or braking reduces pitch and volume. The loop reads the native pitch multiplier so Chassis tuning can change it.
 
 ### Steering and lean
 
-[Cornering.cs](../Vehicles/Cornering.cs) limits steering to 36° at low speed. With stock gearing and steering, that drops to 16° at top speed. Chassis gearing changes where the steering limit falls along the speed range.
+[Cornering.cs](../Vehicles/Cornering.cs) limits steering to 36° at low speed. Extra lock from Chassis gearing and steering fades between 20 and 60 km/h. At 60 km/h and above the limit is 16° or less.
 
 The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Road speed, input and yaw determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
+
+On reversal the model starts to straighten while the wheels return to centre. Bounding the spring velocity prevents overshoot when the target changes. The model compensates for up to 12° of body roll relative to the average wheel contact normal. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
 
 ## Optional tuning on IL2CPP
 

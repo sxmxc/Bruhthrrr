@@ -24,11 +24,16 @@ Assert-Rejected { Step-Version '1.2.3-beta.2' alpha }
 Assert-Rejected { Step-Version 1.2.3 patch rc }
 Assert-Rejected { Step-Version 1.2.3 rc }
 Write-Host 'Version tests passed.'
-$source = Get-Content -Raw "$PSScriptRoot/../Vehicles/EngineEnvelope.cs"
+$source = foreach ($name in 'EngineEnvelope','EngineLoop') {
+    $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
+    "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
+}
 $tests = Get-Content -Raw "$PSScriptRoot/audio-tests.csx"
-Add-Type -TypeDefinition ($source + $tests)
+$loopTests = Get-Content -Raw "$PSScriptRoot/loop-tests.csx"
+Add-Type -TypeDefinition ($loopTests + "`n" + ($source -join "`n") + "`nnamespace Bruhthrrr {`n" + $tests + "`n}")
+[Bruhthrrr.LoopTests]::Run()
 [Bruhthrrr.AudioTests]::Run()
-Write-Host 'Rev envelope tests passed.'
+Write-Host 'Rev envelope and streamed loop tests passed.'
 # Compile the real handling and compatibility logic against isolated stand-ins.
 $source = foreach ($name in 'Tuning','LightingMenu','Cornering','Xenon','Headlamp') {
     $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"

@@ -15,6 +15,8 @@ Start on **IL2CPP** with MelonLoader, S1API.Forked and Bruhthrrr. Run the stock 
 - [ ] Mount with an item equipped. Check both hands on the grips at full lock from behind and from each side. Dismount and repeat.
 - [ ] Listen for one rev on startup. Tap the gas during startup, twice in quick succession and again above 12 km/h. Each press should give a short rev that fades before the tyre squeal. Repeat while stationary to rule out wheel slip.
 - [ ] Hold the gas, release, brake and reverse. Listen for clicks, repeated revs or overlapping sounds. Dismount mid-rev and restart. Check the FX volume slider and pause menu.
+- [ ] Idle for ten seconds, accelerate to top speed and hold the gas there. Listen for a sustained motorcycle engine settling into cruise, then dropping in pitch when you coast. Pause and resume during each phase. Check the log for a restored native engine or a failed seek.
+- [ ] Drive slowly into a loading bay, stop for several seconds, reverse out and repeat after reload. Check for no trunk prompt, no cargo slots and no `LoadingDock.SetOccupant` exception. Park a loaded car there afterwards and confirm its cargo is available.
 - [ ] Drive the same route in a Cheetah and a Chopper on dry and wet roads. Compare acceleration past 40, braking distance and turn-in.
 - [ ] Hold **A** or **D** through a bend at 20 and 40 km/h. The bike should hold a deeper lean at the higher speed. Release, change direction, brake to a stop and back up. Expect smooth recovery, no lean at rest and very little in reverse.
 - [ ] Try a partial controller turn, a full-lock U-turn, a curb and a slope. Check the far hand, wheel contact, tipping and rider clearance. Exit beside a wall and check the camera and player visibility.
@@ -43,6 +45,7 @@ Keep the same Bruhthrrr DLL and restart the game between runs. Check the log bef
 - [ ] With both mods, open Marco’s with a Chopper and then a car. On the Chopper, **Lighting** replaces **Lights & Looks**. Ride Height, Hydraulics, Suspension, Trunk and Nitro should be absent. The car should keep its usual menu, including rims and tint. Cancel a paint preview and check the camera.
 - [ ] Try engine, brakes, transmission, turbo, steering, weight, tyres, paint and horn on one bike. Watch for floating tools or visible car parts during installation. Check wet and dry handling, reverse, braking and full lock. The second bike and a Cheetah should be unchanged.
 - [ ] With `DebugLogs = true`, compare `Cornering` lines at the same road speed and input before and after steering and transmission changes. Check the steering limit and sustained lean separately.
+- [ ] On each bike at 40 and 60 km/h, hold a turn, briefly tap the opposite direction and let go. Repeat both ways with steering, transmission and grip upgrades. Check that the bike returns to upright without crossing it after release. Compare the logged roll and model angles on flat roads, banked roads and kerbs. Confirm a deliberate sustained reversal still works.
 
 ### Lights
 
