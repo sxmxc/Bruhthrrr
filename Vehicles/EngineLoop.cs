@@ -3,82 +3,67 @@ using UnityEngine;
 
 namespace Bruhthrrr;
 
-// BurnoutSFX streams from disk. Alternate two silent seeks and fade only after
-// the playback cursor reaches the requested section. Never loop the entire clip.
+// Crossfade two copies of the biker stream. The playback cursor determines
+// when a section ends, so a slow frame cannot invalidate the whole engine.
 internal sealed class EngineLoop
 {
     private sealed class Voice
     {
-        private readonly AudioSourceController controller;
+        private readonly AudioSourceController layer;
         private readonly AudioSource source;
-        private double scheduled, lastProgress;
-        private float start, end;
-        internal EngineNote Note { get; private set; }
-        internal float Fade => Note == EngineNote.Idle ? .12f : .16f;
-        internal float Elapsed { get; private set; }
-        internal float Remaining => end - start - Elapsed;
+        private float start, end, cursor;
+        private double lastProgress;
+        internal bool Idle { get; private set; }
         internal bool Active { get; private set; }
+        internal float Fade => Idle ? .12f : .16f;
+        internal float Elapsed => Math.Max(0f, cursor - start);
+        internal float Remaining => end - cursor;
 
         internal Voice(AudioSourceController layer)
         {
-            controller = layer;
+            this.layer = layer;
+            layer.SetBaseVolume(.24f);
+            layer.SetBasePitch(1f);
             source = layer._audioSource;
         }
 
-        internal void Queue(EngineNote note, double when, float pitch)
+        internal void Start(bool idle, float pitch)
         {
-            Note = note;
-            // Measured matching windows in the 44.1 kHz biker recording.
-            (start, end) = note switch
-            {
-                EngineNote.Idle => (33.66f, 34.70905f),
-                EngineNote.Cruise => (21.85f, 23.27773f),
-                _ => (6.16f, 8.31796f)
-            };
-            scheduled = lastProgress = when;
-            Elapsed = 0;
-            controller.VolumeMultiplier = 0;
-            controller.PitchMultiplier = pitch;
+            Idle = idle;
+            (start, end) = idle ? (33.66f, 34.70905f) : (21.85f, 23.27773f);
+            cursor = start;
+            lastProgress = AudioSettings.dspTime;
+            layer.VolumeMultiplier = 0;
+            layer.PitchMultiplier = idle ? .94f : pitch;
             source.timeSamples = (int)Math.Round(start * source.clip.frequency);
-            source.PlayScheduled(when);
+            layer.Play();
             Active = true;
         }
 
-        internal void Read(double now, float pitch)
+        internal void Read(float pitch)
         {
-            controller.PitchMultiplier = pitch;
-            if (now < scheduled) return;
-            float cursor = (float)source.timeSamples / source.clip.frequency;
-            if (!source.isPlaying || cursor < start - .025f || cursor > end + .25f)
-            {
-                controller.VolumeMultiplier = 0;
-                if (now - scheduled > .25)
-                    throw new InvalidOperationException($"Biker {Note} seek failed at {cursor:F2}s.");
-                return;
-            }
-            float position = Math.Max(0f, cursor - start);
-            if (position > Elapsed) lastProgress = now;
-            Elapsed = position;
-            if (now - lastProgress > .25)
-                throw new InvalidOperationException($"Biker {Note} playback stalled.");
+            if (!Active) return;
+            if (!Idle) layer.PitchMultiplier = pitch;
+            float position = (float)source.timeSamples / source.clip.frequency;
+            if (position > cursor && position >= start) lastProgress = AudioSettings.dspTime;
+            cursor = position;
+            if (cursor >= end || !source.isPlaying || AudioSettings.dspTime - lastProgress > .5)
+                Stop();
         }
 
-        internal void Mix(float gain)
+        internal void Mix(float volume)
         {
-            // The tail of the recording is about 7 dB quieter than the driving sections.
-            controller.VolumeMultiplier = Elapsed <= 0 || Remaining <= 0 ? 0 :
-                gain * (Note == EngineNote.Idle ? 2.1f : 1f);
+            if (Active) layer.VolumeMultiplier = Elapsed > 0f ? volume * (Idle ? 2.1f : 1f) : 0f;
         }
 
         internal void Stop()
         {
-            if (Active && controller) controller.Stop();
+            if (Active && layer) layer.Stop();
             Active = false;
         }
     }
 
     private Voice current, next;
-    private const double Lead = .12;
 
     internal EngineLoop(AudioSourceController first, AudioSourceController second)
     {
@@ -88,38 +73,25 @@ internal sealed class EngineLoop
 
     internal void Update(EngineEnvelope engine, float tuning)
     {
-        if (engine.Volume <= 0)
-        {
-            Stop();
-            return;
-        }
+        if (engine.Volume <= 0) { Stop(); return; }
 
-        double now = AudioSettings.dspTime;
-        float pitch = Math.Clamp(engine.Pitch * tuning, .65f, 1.55f);
+        // The moving section peaks near 243 Hz. Keep it near the 170-210 Hz rev.
+        float pitch = Math.Clamp(engine.Pitch + .2f * (tuning - 1f), .60f, .86f);
         float volume = engine.Volume * (1f - .5f * engine.Gain);
-        if (!current.Active) current.Queue(engine.Note, now + Lead, pitch);
-        current.Read(now, pitch);
-        if (!next.Active && current.Elapsed > 0)
-        {
-            float untilFade = (current.Remaining - current.Fade) / pitch;
-            bool change = engine.Note != current.Note && current.Elapsed >= current.Fade;
-            if (change || untilFade <= Lead + .06)
-                next.Queue(engine.Note, now + Math.Max(.02, change ? Math.Min(Lead, untilFade) : untilFade), pitch);
-        }
-
-        float blend = 0;
-        if (next.Active)
-        {
-            next.Read(now, pitch);
-            blend = Math.Clamp(next.Elapsed / current.Fade, 0f, 1f);
-            next.Mix(volume * blend);
-        }
-        current.Mix(volume * (1f - blend) * Math.Min(1f, current.Elapsed / current.Fade));
-        if (blend >= 1f)
+        current.Read(pitch);
+        next.Read(pitch);
+        if (next.Active && (!current.Active || next.Elapsed >= current.Fade))
         {
             current.Stop();
             (current, next) = (next, current);
         }
+        if (!current.Active) current.Start(engine.Idle, pitch);
+        if (!next.Active && (current.Remaining <= current.Fade || current.Idle != engine.Idle))
+            next.Start(engine.Idle, pitch);
+
+        float blend = next.Active ? next.Elapsed / current.Fade : 0f;
+        current.Mix(volume * (1f - blend));
+        next.Mix(volume * blend);
     }
 
     internal void Stop()

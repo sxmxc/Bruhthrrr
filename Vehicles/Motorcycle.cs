@@ -18,6 +18,9 @@ internal static class Motorcycle
     {
         var bike = root.GetComponent<LandVehicle>();
         var source = FindSource(Constants.Source);
+        var audio = root.GetComponentInChildren<VehicleSound>(true);
+        audio.transform.localPosition = Vector3.zero;
+        MotorcycleAudio.Prepare(audio, source);
         Core.Guard("Biker finishes", BikerFinish.Prepare);
         var model = Part(source.transform, Constants.Model);
         var seat = source.Seat.SittingPoint;
@@ -100,9 +103,6 @@ internal static class Motorcycle
         camera.cameraOrigin.localPosition = new Vector3(0, .65f, .06f);
         camera.lateralOffset = 3.55f;
         camera.verticalOffset = 1.68f;
-        var audio = root.GetComponentInChildren<VehicleSound>(true);
-        audio.transform.localPosition = Vector3.zero;
-        Core.Guard("Motorcycle rev setup", () => MotorcycleAudio.Prepare(audio, source));
         FitLights(bike, visual.transform);
         Template = bike;
         Core.Trace($"Built {bike.VehicleCode} from {source.name}, {wheels.Length} contacts, {paint.Count} paint slots, seat {driver.transform.localPosition}");

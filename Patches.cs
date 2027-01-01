@@ -4,6 +4,7 @@ using ScheduleOne.Dialogue;
 using ScheduleOne.Money;
 using ScheduleOne.UI;
 using ScheduleOne.Vehicles;
+using ScheduleOne.Vehicles.Sound;
 
 namespace Bruhthrrr;
 
@@ -19,6 +20,7 @@ internal static class Patches
             var patch = new HarmonyMethod(typeof(Patches), handler);
             harmony.Patch(target, prefix: before ? patch : null, postfix: before ? null : patch);
         }
+        Hook(typeof(VehicleSound), "EngineStart", nameof(StartEngine), true);
         Hook(typeof(LandVehicle), "Start", nameof(Started), false);
         Hook(typeof(LandVehicle), "OnDestroy", nameof(Destroying), true);
         Hook(typeof(DialogueHandler_VehicleSalesman), "ChoiceCallback", nameof(Choice), true);
@@ -28,11 +30,15 @@ internal static class Patches
         Ready = true;
         Core.Guard("Repaint preview hook", () =>
         {
+            Hook(typeof(VehicleModMenu), "Open", nameof(Repaint), false);
             Hook(typeof(VehicleModMenu), "ColorClicked", nameof(PaintSelected), false);
             Hook(typeof(VehicleModMenu), "ConfirmButtonClicked", nameof(PaintBought), false);
-            Hook(typeof(VehicleModMenu), "Open", nameof(Repaint), false);
         });
     }
+
+    // MotorcycleAudio owns the three engine sources. Leave impacts and the handbrake alone.
+    private static bool StartEngine(VehicleSound __instance) =>
+        __instance.Vehicle.VehicleCode != Constants.Code;
 
     private static void PaintSelected(VehicleModMenu __instance) =>
         Core.Guard("Preview base colour", () => FinishPanel.PaintSelected(__instance));

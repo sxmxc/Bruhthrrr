@@ -3,7 +3,6 @@ using System;
 namespace Bruhthrrr;
 
 internal enum Rev { None, Startup, Throttle }
-internal enum EngineNote { Idle, Cruise, Pull }
 
 internal sealed class EngineEnvelope
 {
@@ -17,8 +16,8 @@ internal sealed class EngineEnvelope
     internal bool Resting => !running && Load <= 0 && Gain <= 0 && Volume <= 0;
     internal float Load { get; private set; }
     internal float Gain { get; private set; }
-    internal EngineNote Note { get; private set; }
-    internal float Pitch { get; private set; } = .86f;
+    internal bool Idle { get; private set; } = true;
+    internal float Pitch { get; private set; } = .65f;
     internal float Volume { get; private set; }
 
     internal Rev Step(float dt, bool occupied, bool local, float throttle, float speed, bool braking)
@@ -41,16 +40,12 @@ internal sealed class EngineEnvelope
             steadyTime = 0f;
         else if (acceleration < .8f)
             steadyTime = Math.Min(1f, steadyTime + dt);
-        float load = steadyTime >= 1f ? .18f : demand;
+        float load = steadyTime >= 1f ? Math.Min(.18f, demand) : demand;
         Load = Approach(Load, load, dt * (load > Load ? 5f : 3f));
 
-        // Hysteresis keeps small throttle and speed fluctuations from swapping loops.
-        if (Load >= (Note == EngineNote.Pull ? .22f : .42f)) Note = EngineNote.Pull;
-        else if (kph >= (Note == EngineNote.Idle ? 5f : 3f)) Note = EngineNote.Cruise;
-        else Note = EngineNote.Idle;
+        Idle = Load < .1f && kph < (Idle ? 5f : 3f);
         float road = Math.Min(1f, kph / 60f);
-        float pitch = Note == EngineNote.Idle ? .94f : .73f + .43f * road + .20f * Load;
-        Pitch = Approach(Pitch, pitch, dt * (braking ? 2.4f : 1.4f));
+        Pitch = .65f + .09f * road + .09f * Load;
         float level = .46f + .21f * road + .33f * Load;
         Volume = Approach(Volume, occupied ? level : 0f, dt * 4f);
 

@@ -11,7 +11,6 @@ internal sealed class Riding
     private static readonly List<Riding> active = new();
     private readonly LandVehicle bike;
     private readonly Transform model, pivot, front, rear;
-    private readonly List<Transform> hubs = new(4);
     private readonly MotorcycleAudio audio;
     private Headlamp? headlamp;
     private BikerFinish? finish;
@@ -19,14 +18,12 @@ internal sealed class Riding
     private Handlebars? hands;
     private bool previousVisibility;
     private readonly Cornering corner = new();
-    private float spin, heading, nextTrace, roll;
+    private float spin, nextTrace;
     private float steering = 1f, gearing = 1f, nextTuningRead;
 
     private Riding(LandVehicle vehicle)
     {
         bike = vehicle;
-        foreach (var wheel in bike.GetComponentsInChildren<Wheel>(true))
-            if (wheel.wheelModel) hubs.Add(wheel.wheelModel);
         audio = new MotorcycleAudio(vehicle);
         Core.Guard("Chopper finish", () => finish = new BikerFinish(bike));
         model = Motorcycle.Part(bike.transform, Constants.Model);
@@ -68,13 +65,17 @@ internal sealed class Riding
         for (int i = active.Count - 1; i >= 0; i--)
         {
             var entry = active[i];
-            try
+            if (!entry.bike)
             {
-                if (entry.bike) { entry.Animate(); continue; }
+                active.RemoveAt(i);
+                Core.Guard("Destroyed Chopper", entry.Stop);
+                continue;
             }
+            // A presentation error must never eject the driver or untrack a live bike.
+            try { entry.Animate(); }
             catch (Exception ex) { Core.Warn("Chopper animation", ex); }
-            active.RemoveAt(i);
-            Core.Guard("Interrupted ride", entry.Stop);
+            try { entry.audio.Update(entry.bike); }
+            catch (Exception ex) { Core.Warn("Motorcycle audio", ex); }
         }
     }
 
@@ -82,7 +83,7 @@ internal sealed class Riding
     {
         if (headlamp is { } lamp) Core.Guard("Headlamp reset", lamp.Restore);
         if (finish is { } paint) Core.Guard("Finish reset", paint.Restore);
-        audio.Stop();
+        Core.Guard("Stop motorcycle audio", audio.Stop);
         if (bike && bike.LocalPlayerIsInVehicle && Player.Local)
             Core.Guard("Native dismount", bike.ExitVehicle);
         Dismount();
@@ -93,7 +94,7 @@ internal sealed class Riding
         hands = null;
         if (rider != null)
         {
-            rider.Avatar.SetAnimationBool(Constants.Pose, false);
+            if (rider.Avatar) rider.Avatar.SetAnimationBool(Constants.Pose, false);
             if (rider == Player.Local) rider.SetThirdPersonMeshesVisibility(previousVisibility);
             Core.Log("Dismounted Chopper and restored rider visibility.");
         }
@@ -118,14 +119,12 @@ internal sealed class Riding
             try { paint.Update(); }
             catch (Exception ex) { Core.Warn("Finish update", ex); finish = null; }
         }
-        audio.Update(bike);
         var driver = bike.DriverPlayer;
-        if (driver && driver.CurrentVehicle != bike.NetworkObject) driver = null;
+        if (driver && (!driver.Avatar || driver.CurrentVehicle != bike.NetworkObject)) driver = null;
         if (rider != driver)
         {
             Dismount();
             nextTuningRead = nextTrace = 0f;
-            heading = bike.transform.eulerAngles.y;
             rider = driver;
             if (rider != null)
             {
@@ -153,7 +152,6 @@ internal sealed class Riding
         }
         float limit = Cornering.Lock(speed, steering, gearing);
         float input = rider ? Cornering.RemoteInput(turn, limit) : 0f;
-        float roadSpeed = speed;
         if (bike.LocalPlayerIsDriver && rider != null)
         {
             bike.maxSteeringAngle = limit;
@@ -161,25 +159,16 @@ internal sealed class Riding
             if (!bike.overrideControls && bike.State != null && bike.State.IsAcceptingInput &&
                 !rider.IsTased && !rider.Seizure && !rider.Disoriented)
                 input = Cornering.DriverInput(GameInput.MotionAxis.x, turn);
-            if (speed > 0f)
-                roadSpeed = Vector3.ProjectOnPlane(bike.Rb.velocity, Vector3.up).magnitude * 3.6f;
         }
 
-        float dt = Time.deltaTime;
-        float current = bike.transform.eulerAngles.y;
-        float yaw = dt > 0f ? Mathf.DeltaAngle(heading, current) / dt : 0f;
-        heading = current;
-        corner.Step(dt, roadSpeed, input, yaw);
-        // Smooth suspension changes over kerbs without changing the rigidbody.
-        roll = corner.Lean == 0f ? 0f : Mathf.MoveTowards(roll, EstimateRoll(), dt * 90f);
-        float bank = corner.ModelLean(roll);
-        model.localRotation = Quaternion.Euler(0, 180, bank);
+        corner.Step(Time.deltaTime, speed, input);
+        model.localRotation = Quaternion.Euler(0, 180, corner.Lean);
         // Preserve the original handlebar travel at full lock so both grips stay within reach.
         pivot.localRotation = Quaternion.Euler(0, Mathf.Clamp(turn / Constants.Steering, -1f, 1f) * 20.8f, 0);
         if (Core.DebugEnabled && rider && Time.unscaledTime >= nextTrace)
         {
             nextTrace = Time.unscaledTime + .5f;
-            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} road={roadSpeed:F1} input={input:F2} steer={turn:F1}/{limit:F1} yaw={yaw:F1} lean={corner.Lean:F1} roll={roll:F1} model={bank:F1}");
+            Core.Trace($"Cornering local={bike.LocalPlayerIsDriver} speed={speed:F1} input={input:F2} steer={turn:F1}/{limit:F1} lean={corner.Lean:F1}");
         }
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
@@ -196,20 +185,5 @@ internal sealed class Riding
                 Core.Warn("Chopper grip tracking", ex);
             }
         }
-    }
-
-    private float EstimateRoll()
-    {
-        // Wheel.FixedUpdateWheel already positions the hidden donor hubs. Reading
-        // transforms avoids marshalling WheelHit through the crashing IL2CPP wrapper.
-        var frame = bike.transform;
-        var suspension = new SuspensionRoll();
-        foreach (var hub in hubs)
-        {
-            if (!hub) return 0f;
-            var local = frame.InverseTransformPoint(hub.position);
-            suspension.Add(local.x, local.y);
-        }
-        return suspension.Degrees;
     }
 }

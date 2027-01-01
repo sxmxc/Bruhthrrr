@@ -24,18 +24,20 @@ Assert-Rejected { Step-Version '1.2.3-beta.2' alpha }
 Assert-Rejected { Step-Version 1.2.3 patch rc }
 Assert-Rejected { Step-Version 1.2.3 rc }
 Write-Host 'Version tests passed.'
-$source = foreach ($name in 'EngineEnvelope','EngineLoop') {
+$source = foreach ($name in 'EngineEnvelope','EngineLoop','MotorcycleAudio') {
     $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
     "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
 }
 $tests = Get-Content -Raw "$PSScriptRoot/audio-tests.csx"
 $loopTests = Get-Content -Raw "$PSScriptRoot/loop-tests.csx"
-Add-Type -TypeDefinition ($loopTests + "`n" + ($source -join "`n") + "`nnamespace Bruhthrrr {`n" + $tests + "`n}")
-[Bruhthrrr.LoopTests]::Run()
-[Bruhthrrr.AudioTests]::Run()
+$audio = $loopTests + "`n" + ($source -join "`n") + "`nnamespace Bruhthrrr {`n" + $tests + "`n}"
+# Keep the audio stand-ins separate from the garage fixtures in this PowerShell session.
+Add-Type -TypeDefinition "namespace AudioTest {`n$audio`n}"
+[AudioTest.Bruhthrrr.LoopTests]::Run()
+[AudioTest.Bruhthrrr.AudioTests]::Run()
 Write-Host 'Rev envelope and streamed loop tests passed.'
 # Compile the real handling and compatibility logic against isolated stand-ins.
-$source = foreach ($name in 'Tuning','LightingMenu','Cornering','Xenon','Headlamp','BikerFinish','FinishSave','FinishMenu') {
+$source = foreach ($name in 'Tuning','Bodyshop','Cornering','Xenon','Headlamp','BikerFinish','FinishSave') {
     $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
     "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
 }
@@ -52,6 +54,11 @@ try {
     Copy-Item packages/mods $temp -Recurse
     Copy-Item "packages/Bruhthrrr-$version-*.zip" $temp
     Test-Packages $temp
+    $extra = "$temp/Bruhthrrr-0.0.0-alpha.0-Mono.zip"
+    Set-Content -LiteralPath $extra -Value stale
+    Assert-Rejected { Test-Packages $temp }
+    if ((Get-Content -LiteralPath $extra) -ne 'stale') { throw 'Verification changed an old archive.' }
+    Remove-Item -LiteralPath $extra
     foreach ($runtime in 'Il2cpp','Mono') {
         $asm = [Mono.Cecil.AssemblyDefinition]::ReadAssembly("$temp/mods/Bruhthrrr_$runtime.dll")
         try {
@@ -62,7 +69,6 @@ try {
             }
         } finally { $asm.Dispose() }
     }
-    & "$PSScriptRoot/release-tests.ps1" $temp.FullName
     # Simulate a newer build while keeping the staged DLL and ZIP identical.
     $outputs = @{ Mono = 'packages/mods/Bruhthrrr_Mono.dll'; Il2cpp = 'packages/mods/Bruhthrrr_Il2cpp.dll' }
     Test-Packages $temp -CompareBuild
@@ -85,6 +91,7 @@ try {
     Assert-Rejected { Test-Packages $temp }
     Remove-Item -LiteralPath $file
     Assert-Rejected { Test-Packages $temp }
+    & "$PSScriptRoot/release-tests.ps1" $temp.FullName
 } finally {
     if ($temp.Parent.FullName -eq (Resolve-Path obj).Path) { Remove-Item -LiteralPath $temp.FullName -Recurse -Force }
 }

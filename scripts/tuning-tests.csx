@@ -156,7 +156,7 @@ namespace MarcosBodyshop.Api
         public string Id = "", Label = "", Garage = "", Icon = "";
         public int Order = 200;
         public object? Camera, Locked;
-        public Action<LandVehicle>? Left;
+        public Action<LandVehicle>? Entered, Left;
         public Func<LandVehicle, bool>? AppliesTo;
         public Func<LandVehicle, IEnumerable<BodyshopEntry>> Entries = null!;
     }
@@ -168,8 +168,9 @@ namespace MarcosBodyshop.Api
             "xenon_stock", "xenon_blue", "neon_stock", "neon_red", "neonsides_lr",
             "rims_red", "tint_dark", "smoke_red", "unrelated"
         }.Select(id => new BodyshopEntry { Id = id }).ToArray();
+        public static int Visits;
         public static BodyshopCategory? Category(string id) => id == "looks"
-            ? new BodyshopCategory { Entries = v => Items } : null;
+            ? new BodyshopCategory { Entries = v => Items, Entered = v => Visits++, Left = v => Visits-- } : null;
         public static void RegisterCategory(BodyshopCategory category)
         {
             if (category.Id == "bruhthrrr_finishes") Finishes = category;
@@ -228,6 +229,10 @@ namespace Bruhthrrr
         private static void CheckMenu(LandVehicle bike, LandVehicle car, bool xenon)
         {
             var lights = BodyshopApi.Lights!;
+            lights.Entered!(bike);
+            if (BodyshopApi.Visits != 1) throw new Exception("Missing category entry");
+            lights.Left!(bike);
+            if (BodyshopApi.Visits != 0) throw new Exception("Missing category cleanup");
             var expected = BodyshopApi.Items.Take(5).Skip(xenon ? 0 : 2);
             if (lights.Id == "looks" || !lights.AppliesTo!(bike) || lights.AppliesTo(car) ||
                 lights.Entries(car).Any() || !lights.Entries(bike).SequenceEqual(expected))
@@ -322,48 +327,6 @@ namespace Bruhthrrr
             if (calls != 2) throw new Exception("Affected a donor light");
         }
 
-        private static void CheckSuspension()
-        {
-            static float Measure(float heightDifference)
-            {
-                var hubs = new SuspensionRoll();
-                // Front and rear are at different heights during acceleration.
-                float half = Constants.Track / 2;
-                hubs.Add(half, -.2f);
-                hubs.Add(-half, -.4f + heightDifference);
-                hubs.Add(-half, -.2f + heightDifference);
-                hubs.Add(half, -.4f);
-                return hubs.Degrees;
-            }
-
-            float rise = Constants.Track * (float)Math.Tan(6 * Math.PI / 180);
-            if (Math.Abs(Measure(0)) > .001 || Math.Abs(Measure(rise) - 6) > .001 ||
-                Math.Abs(Measure(-rise) + 6) > .001 || Measure(1) != 12 || Measure(-1) != -12)
-                throw new Exception("Hub roll sign, acceleration pitch cancellation or kerb limit");
-
-            var partial = new SuspensionRoll();
-            partial.Add(-.33f, .1f);
-            partial.Add(-.33f, .1f);
-            partial.Add(.33f, 0);
-            partial.Add(.33f, float.NaN);
-            if (partial.Degrees != 0) throw new Exception("Incomplete suspension should skip compensation");
-            partial.Add(-.33f, 0);
-            if (partial.Degrees != 0) throw new Exception("Unbalanced suspension should skip compensation");
-
-            foreach (var side in new[] { -1, 1 })
-            {
-                var corner = new Cornering();
-                corner.Step(1f / 60, 0, side, 0);
-                for (int frame = 1; frame <= 120; frame++)
-                {
-                    corner.Step(1f / 60, frame * .2f, side, 15 * side);
-                    float bank = corner.ModelLean(Measure(side * rise));
-                    if (float.IsNaN(bank) || bank * side >= 0 || Math.Abs(bank) > 34)
-                        throw new Exception("Invalid bank pulling away with steering held");
-                }
-            }
-        }
-
         private static void CheckCornering()
         {
             if (Cornering.Lock(0, 1.3f, 1) != 36 || Cornering.Lock(60, 1, 1) != 16 ||
@@ -381,15 +344,18 @@ namespace Bruhthrrr
                 void Hold(float seconds, float speed, float input)
                 {
                     for (int i = 0; i < seconds * fps; i++)
-                        turn.Step(1f / fps, speed, input, 45 * input);
+                        turn.Step(1f / fps, speed, input);
                 }
                 Hold(1, 0, 1);
                 if (turn.Lean != 0) throw new Exception("Leaned at rest");
+                Hold(2, 10, 1);
+                if (turn.Lean != -8 || Cornering.DriverInput(-.04f, 0) != 0)
+                    throw new Exception("Low speed lean or stick drift");
                 Hold(2, 20, 1);
                 if (Math.Abs(turn.Lean + 16) > .01) throw new Exception("City-speed lean");
                 Hold(2, 0, 0);
                 Hold(.4f, 40, 1);
-                if (turn.Lean > -26 || turn.Lean <= -28) throw new Exception("Lean entry timing");
+                if (turn.Lean != -28) throw new Exception("Lean entry timing");
                 Hold(4, 40, 1);
                 if (Math.Abs(turn.Lean + 28) > .01) throw new Exception("Stopped leaning during turn");
                 Hold(.1f, 40, 0);
@@ -405,11 +371,13 @@ namespace Bruhthrrr
                 foreach (int ms in new[] { 0, 50, 100, 133, 150, 200 })
                 {
                     Hold(2, 60, side);
-                    float roll = -12 * side;
-                    if (Math.Abs(turn.ModelLean(roll) + roll - turn.Lean) > .01)
-                        throw new Exception("Body roll compounded visual lean");
                     for (int i = 0; i < Math.Round(ms * fps / 1000.0); i++)
-                        turn.Step(1f / fps, 60, -side, 0);
+                    {
+                        float before = turn.Lean;
+                        turn.Step(1f / fps, 60, -side);
+                        if (Math.Abs(turn.Lean - before) > 100f / fps + .001f || turn.Lean * side > 0)
+                            throw new Exception("Short countersteer threw the bike across upright");
+                    }
                     Recover();
                     Hold(1f / fps, 60, side);
                     Recover();
@@ -420,11 +388,11 @@ namespace Bruhthrrr
                     for (int i = 0; i < 2 * fps; i++)
                     {
                         float before = turn.Lean;
-                        turn.Step(1f / fps, 60, 0, 45);
+                        turn.Step(1f / fps, 60, 0);
                         if (turn.Lean * before < 0 || Math.Abs(turn.Lean) > Math.Abs(before))
                             throw new Exception($"Overshoot at {fps} FPS: {before} to {turn.Lean}");
                     }
-                    if (turn.Lean != 0 || turn.ModelLean(10) != 0)
+                    if (turn.Lean != 0)
                         throw new Exception("Residual lean after correction");
                 }
             }
@@ -463,7 +431,6 @@ namespace Bruhthrrr
             Tuning.Initialize(mods, mods, true);
             CheckMenu(bike, donor, true);
             CheckXenon(bike, donor);
-            CheckSuspension();
             CheckCornering();
             FinishTests.Run(bike, donor);
             foreach (string id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })

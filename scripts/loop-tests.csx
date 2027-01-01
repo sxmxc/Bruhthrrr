@@ -1,33 +1,31 @@
 using System;
 using ScheduleOne.Audio;
+using ScheduleOne.Vehicles;
+using ScheduleOne.Vehicles.Sound;
 using UnityEngine;
 
 namespace UnityEngine
 {
     public static class AudioSettings { public static double dspTime; }
+    public static class Time { public static float deltaTime; }
+    public static class Mathf
+    {
+        public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Clamp01(float x) => Math.Clamp(x, 0, 1);
+    }
+    public class AudioClip { public int frequency = 44100; }
     public sealed class AudioSource
     {
-        public readonly AudioSource clip;
-        public readonly int frequency = 44100;
+        public AudioClip clip = new();
         public int timeSamples;
-        public bool isPlaying, FailSeek;
-        public float Pitch;
-        public double Start;
-        public int Plays;
-        public AudioSource() => clip = this;
-        public void PlayScheduled(double when)
+        public bool isPlaying, playOnAwake = true, loop = true;
+        public float Pitch, spatialBlend, dopplerLevel, minDistance, maxDistance;
+        public double End = double.PositiveInfinity;
+        public void SetScheduledEndTime(double when) => End = when;
+        public void Tick()
         {
-            if (isPlaying || when <= AudioSettings.dspTime)
-                throw new Exception("Reused a live source or scheduled in the past");
-            Start = when;
-            isPlaying = true;
-            Plays++;
-            if (FailSeek) timeSamples = 0;
-        }
-        public void Tick(float dt)
-        {
-            if (isPlaying && AudioSettings.dspTime > Start)
-                timeSamples += (int)Math.Round(Math.Min(dt, AudioSettings.dspTime - Start) * Pitch * frequency);
+            if (AudioSettings.dspTime >= End) isPlaying = false;
+            if (isPlaying) timeSamples += (int)Math.Round(Time.deltaTime * Pitch * clip.frequency);
         }
     }
 }
@@ -37,79 +35,136 @@ namespace ScheduleOne.Audio
     public sealed class AudioSourceController
     {
         public readonly AudioSource _audioSource = new();
+        public T GetComponent<T>() => (T)(object)_audioSource;
         public float VolumeMultiplier;
+        public bool _randomizePitch = true;
+        public bool IsPlaying => _audioSource.isPlaying;
+        public void SetBaseVolume(float value) { }
+        public void SetBasePitch(float value) { }
         public float PitchMultiplier { set => _audioSource.Pitch = value; }
         public static implicit operator bool(AudioSourceController c) => c != null;
+        public void Play() => _audioSource.isPlaying = true;
         public void Stop() => _audioSource.isPlaying = false;
+    }
+}
+
+namespace ScheduleOne.UI { public class PauseMenu { public bool IsPaused; } }
+namespace ScheduleOne.DevUtilities
+{
+    public static class Singleton<T> where T : new()
+    {
+        public static bool InstanceExists => true;
+        public static T Instance = new();
+    }
+}
+namespace ScheduleOne.Vehicles.Sound
+{
+    public class VehicleSound
+    {
+        public AudioSourceController EngineStartSource = new(), EngineIdleSource = new(), EngineLoopSource = new();
+        public float EnginePitchMultiplier = 1.155f;
+    }
+}
+namespace ScheduleOne.Vehicles
+{
+    public class Motorbike { public AudioSourceController BurnoutController = new(); }
+    public class LandVehicle
+    {
+        public VehicleSound Sound = new();
+        public T GetComponentInChildren<T>(bool all) => (T)(object)Sound;
+        public bool IsOccupied = true, LocalPlayerIsDriver = true, BrakesApplied;
+        public float currentThrottle, Speed_Kmh, TopSpeed = 78;
     }
 }
 
 namespace Bruhthrrr
 {
+    static class Core
+    {
+        public static bool DebugEnabled => false;
+        public static void Trace(string text) { }
+    }
+
     public static class LoopTests
     {
         public static void Run()
         {
             foreach (int fps in new[] { 20, 60, 144 })
             {
-                var a = new AudioSourceController();
-                var b = new AudioSourceController();
-                var engine = new EngineEnvelope();
-                var loop = new EngineLoop(a, b);
-                float dt = 1f / fps;
+                var bike = new LandVehicle();
+                var biker = new Motorbike();
+                var sound = bike.Sound;
+                var rev = sound.EngineStartSource;
+                var a = sound.EngineIdleSource;
+                var b = sound.EngineLoopSource;
+                MotorcycleAudio.Prepare(sound, biker);
+                var audio = new MotorcycleAudio(bike);
+                Time.deltaTime = 1f / fps;
                 int overlaps = 0;
-                void Tick(float gas, float speed, bool brake = false, bool occupied = true)
+                float pitch = 0;
+                bool Tick(float gas, float speed)
                 {
-                    AudioSettings.dspTime += dt;
-                    a._audioSource.Tick(dt);
-                    b._audioSource.Tick(dt);
-                    engine.Step(dt, occupied, true, gas, speed, brake);
-                    loop.Update(engine, 1.155f);
-                    float Check(AudioSourceController c)
+                    AudioSettings.dspTime += Time.deltaTime;
+                    rev._audioSource.Tick();
+                    a._audioSource.Tick();
+                    b._audioSource.Tick();
+                    bike.currentThrottle = gas;
+                    bike.Speed_Kmh = speed;
+                    audio.Update(bike);
+                    bool Check(AudioSourceController controller)
                     {
-                        var s = c._audioSource;
-                        if (!s.isPlaying || c.VolumeMultiplier == 0) return 0;
-                        float time = (float)s.timeSamples / s.frequency;
-                        if (time is not (>= 6.16f and <= 8.318f or >= 21.85f and <= 23.278f or >= 33.66f and <= 34.71f))
-                            throw new Exception("Audio outside engine section");
-                        return c.VolumeMultiplier;
+                        var s = controller._audioSource;
+                        if (s.clip != biker.BurnoutController._audioSource.clip || s.loop || s.playOnAwake ||
+                            controller._randomizePitch) throw new Exception("Incorrect engine source on Chopper");
+                        if (!s.isPlaying || controller.VolumeMultiplier == 0 || controller == rev) return false;
+                        float time = (float)s.timeSamples / s.clip.frequency;
+                        if (time is >= 21.85f and <= 23.278f)
+                        {
+                            if (s.Pitch < .60f || s.Pitch > .86f) throw new Exception("Driving pitch outside rev range");
+                            pitch = s.Pitch;
+                        }
+                        else if (time is not (>= 33.66f and <= 34.71f)) throw new Exception("Wrong engine section");
+                        return true;
                     }
-                    float left = Check(a), right = Check(b);
-                    if (left * right > 0) overlaps++;
-                    if (occupied && a._audioSource.Plays > 1 && left + right <= 0)
-                        throw new Exception($"Silent loop at {fps} FPS during {engine.Note}");
+                    Check(rev);
+                    bool left = Check(a), right = Check(b);
+                    if (left && right) overlaps++;
+                    return left || right;
                 }
-                for (int i = 0; i < 4 * fps; i++) Tick(0, 0);
-                if (engine.Note != EngineNote.Idle || overlaps == 0) throw new Exception("Idle loop failed");
-                for (int i = 0; i < 3 * fps; i++) Tick(1, 26 * i * dt);
-                if (engine.Note != EngineNote.Pull || a._audioSource.Pitch < 1.5f)
-                    throw new Exception("Missing acceleration or pitch tuning");
-                for (int i = 0; i < 3 * fps; i++) Tick(1, 78);
-                if (engine.Note != EngineNote.Cruise || engine.Gain != 0)
-                    throw new Exception("Held gas at steady speed did not settle into cruise");
-                for (int i = 0; i < 4 * fps; i++) Tick(0, 50);
-                if (engine.Note != EngineNote.Cruise || engine.Pitch >= 1.2f)
-                    throw new Exception("Cruise did not ease off");
-                for (int i = 0; i < fps; i++) Tick(0, 0, true);
-                if (engine.Note != EngineNote.Idle) throw new Exception("Braking failed");
-                for (int i = 0; i < fps; i++) Tick(0, 0, false, false);
-                if (a._audioSource.isPlaying || b._audioSource.isPlaying || !engine.Resting)
-                    throw new Exception("Loop survived exit");
 
-                a._audioSource.FailSeek = b._audioSource.FailSeek = true;
-                bool rejected = false;
-                try
+                Tick(0, 0);
+                if (!rev.IsPlaying) throw new Exception("Missing startup");
+                for (int i = 0; i < 4 * fps; i++)
+                    if (!Tick(0, 0)) throw new Exception("Silent idle");
+                if (overlaps == 0 || pitch != 0) throw new Exception("Idle crossfade");
+                for (int i = 0; i < 3 * fps; i++)
+                    if (!Tick(1, 26f * i / fps)) throw new Exception("Silent acceleration");
+                float pull = pitch;
+                if (pull < .85f) throw new Exception("Missing pitch upgrade");
+                for (int i = 0; i < 45 * fps; i++)
+                    if (!Tick(1, 78)) throw new Exception("Silent cruise");
+                if (pitch >= pull || rev.IsPlaying) throw new Exception("Held gas did not settle into cruise");
+
+                // Late frame past the cut, then a stream reset before the requested section.
+                foreach (float position in new[] { 24.73f, 9.77f })
                 {
-                    for (int i = 0; i < fps; i++)
-                    {
-                        AudioSettings.dspTime += dt;
-                        engine.Step(dt, true, true, 1, 20, false);
-                        loop.Update(engine, 1f);
-                    }
+                    a._audioSource.timeSamples = b._audioSource.timeSamples = (int)(position * 44100);
+                    Tick(0, 50);
+                    for (int i = 0; i < fps; i++) Tick(0, 50);
+                    if (!Tick(0, 50) || pitch >= .86f) throw new Exception("Lost engine after cursor jump");
                 }
-                catch (InvalidOperationException) { rejected = true; }
-                loop.Stop();
-                if (!rejected) throw new Exception("Failed seek did not request native fallback");
+                var pause = ScheduleOne.DevUtilities.Singleton<ScheduleOne.UI.PauseMenu>.Instance;
+                pause.IsPaused = true;
+                if (Tick(0, 50)) throw new Exception("Still playing on pause");
+                pause.IsPaused = false;
+                Tick(0, 50);
+                if (!Tick(0, 50)) throw new Exception("Failed to resume");
+                bike.IsOccupied = false;
+                for (int i = 0; i < fps; i++) Tick(0, 0);
+                if (a.IsPlaying || b.IsPlaying || rev.IsPlaying) throw new Exception("Audio survived exit");
+                bike.IsOccupied = true;
+                Tick(0, 0);
+                if (!Tick(0, 0) || !rev.IsPlaying) throw new Exception("Missing engine on remount");
             }
         }
     }

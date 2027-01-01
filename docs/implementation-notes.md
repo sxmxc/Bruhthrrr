@@ -24,7 +24,7 @@ Keep the native storage reference on the clone with zero slots and disabled trun
 
 Schedule I 0.4.9f5 has three textured Chopper finishes. V2 uses `Chopper_Paint02` with `paint02`, V4 uses `Chopper_Paint04` with `paint04` and V5 uses `Chopper_Paint05` with `paint01`. V1 and V3 are solid colours. The same material slots cover the tank, mudguard and front shocks across the variants.
 
-[BikerFinish.cs](../Vehicles/BikerFinish.cs) reads the native URP texture, metallic and smoothness values into property blocks on the clone’s paint slots. Standard paint restores the original blocks. [FinishPanel.cs](../Vehicles/FinishPanel.cs) keeps the free selector separate from the regular shop’s paid `EVehicleColor` swatches. [FinishMenu.cs](../Vehicles/FinishMenu.cs) registers the same options through [Marco’s public category API](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop#for-mod-authors).
+[BikerFinish.cs](../Vehicles/BikerFinish.cs) reads the native URP texture, metallic and smoothness values into property blocks on the clone’s paint slots. Standard paint restores the original blocks. [FinishPanel.cs](../Vehicles/FinishPanel.cs) keeps the free selector separate from the regular shop’s paid `EVehicleColor` swatches. [Bodyshop.cs](../Vehicles/Bodyshop.cs) registers the same options through [Marco’s public category API](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop#for-mod-authors).
 
 Previews stay local. The host stores the installed variant by vehicle GUID in an S1API saveable. In a Steam lobby the host publishes the variant against each spawned bike’s FishNet object ID. Peers read the lobby value every half second, including after a late join. The base game keeps ownership of paint colours and vehicle saves. The finishes require no packaged textures or extra network prefabs.
 
@@ -44,25 +44,25 @@ Chassis stores upgrades separately. With Chassis absent, the game can still load
 
 `LandVehicle.Start` and `OnDestroy` add and remove bikes from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grips are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-The bikers’ `BurnoutSFX` is one streamed recording. [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) plays the first 0.8 seconds on mount and each throttle press. [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates two sources on the clone. They crossfade between idle (33.66–34.71 s), acceleration (6.16–8.32 s) and cruising (21.85–23.28 s). The game supplies the clip and mixer. A failed seek restores the donor engine.
+[MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press use the first 0.8 seconds. [EngineLoop.cs](../Vehicles/EngineLoop.cs) crossfades the other two sources at idle (33.66–34.71 s) and while moving (21.85–23.28 s). A cursor past the end finishes that section.
 
-[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) estimates remote demand from speed changes. A sustained speed plateau settles into cruise even with the gas held. Releasing the gas or braking reduces pitch and volume. The loop reads the native pitch multiplier so Chassis tuning can change it.
+[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) estimates remote demand from speed changes. A sustained speed plateau settles into cruise even with the gas held. Releasing the gas or braking reduces pitch and volume. The moving note peaks near 243 Hz at normal playback speed. The pitch multiplier is capped at 0.86 with tuning included, keeping the peak within the startup rev’s range.
 
 ### Steering and lean
 
 [Cornering.cs](../Vehicles/Cornering.cs) limits steering to 36° at low speed. Extra lock from Chassis gearing and steering fades between 20 and 60 km/h. At 60 km/h and above the limit is 16° or less.
 
-The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Road speed, input and yaw determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
+The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Signed forward speed and input determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
 
-On reversal the model starts to straighten while the wheels return to centre. Bounding the spring velocity prevents overshoot when the target changes. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
+On reversal the model starts to straighten while the wheels return to centre. The model moves toward the target at up to 100° per second and stops at the requested angle. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
 
-The game positions the four hidden wheel models during physics updates. The difference in average left and right hub heights in chassis space gives an estimate of body roll. Compensation is capped at 12° and fades to zero if either side lacks a pair of valid hubs. The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
+The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
 
 ## Optional tuning on IL2CPP
 
 `OnLateInitializeMelon` looks for DooDesch’s registered mods. Keep both DLLs out of the build and packages. With Chassis present, the bike reads steering and gearing on mount and every half second while riding.
 
-[LightingMenu.cs](../Vehicles/LightingMenu.cs) builds the Chopper’s **Lighting** menu from Marco’s existing xenon and underglow entries. Each peer registers the category. Reusing the entries preserves Marco’s prices, camera and purchase callbacks. Chassis handles previews, saving and synchronisation. The category filters apply only to the Chopper.
+[Bodyshop.cs](../Vehicles/Bodyshop.cs) builds the Chopper’s **Lighting** menu from Marco’s existing xenon and underglow entries. Each peer registers the category. Reusing the entries preserves Marco’s prices, camera and purchase callbacks. Chassis handles previews, saving and synchronisation. The category filters apply only to the Chopper.
 
 ### Headlamp
 
@@ -76,7 +76,7 @@ For xenon, the lens emission is capped at 4 and the lamp’s volumetric cone is 
 
 1. Start a feature release with `just bump minor alpha` or a fix with `just bump patch alpha`. Use `just bump alpha` or `just bump beta` to advance a prerelease and `just bump stable` to promote it.
 2. Add one dated `## [VERSION] - YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md). Its body becomes the GitHub release notes. For stable releases, cover changes since the last stable version. Update the [README download links](../README.md#install).
-3. Run `just package`. Keep only the two current ZIPs and their two DLLs under `packages/`. Run `just verify` to compare them with a fresh build, then `just ci` for checks that need no game installation. Neither check refreshes the packages.
+3. Run `just package`. It replaces older Bruhthrrr ZIPs after validating both new archives. Keep only those ZIPs and their two DLLs under `packages/`. Run `just verify` to compare them with a fresh build, then `just ci` for checks that need no game installation. Neither check refreshes the packages.
 4. Run the [manual checks](testing.md) separately. With approval, commit the version, docs and packages together.
 
 Publication is a separate step. With release approval, `just release` pushes the branch and annotated tag together. The [GitHub workflow](../.github/workflows/release.yml) checks the tag, changelog and both archives before publishing. Alpha and beta tags produce prereleases. If a push or upload fails, inspect the remote tag and any draft before retrying.

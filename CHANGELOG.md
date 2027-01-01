@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.4] - 2027-01-01
+
+- Replaced all three Chopper engine clips with the bikers’ recording. Long rides and remounts can no longer switch back to car audio. Lowered the driving note to match the startup and throttle revs.
+- Removed the suspension correction that could double the displayed lean or cancel it mid-turn. The bike and rider now straighten together at a limited rate.
+- Kept presentation errors from forcing a dismount. Blocked stale Chopper purchase confirmations from charging the player through the regular vehicle purchase path.
+- Preserved Marco’s lighting menu callbacks when opening and leaving the category.
+
 ## [1.2.0-alpha.3] - 2027-01-01
 
 - Fixed an IL2CPP crash when the Chopper began leaning, including while pulling away with steering held. The bike now estimates body roll from the wheel positions the game already calculates.

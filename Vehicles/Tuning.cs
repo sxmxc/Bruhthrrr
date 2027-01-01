@@ -50,8 +50,7 @@ internal static class Tuning
                 gate(id, HideOnChopper);
             if (!Enabled) gate("steering", HideOnChopper);
             Core.Log("Marco's Bodyshop Chopper restrictions enabled.");
-            Core.Guard("Biker Finishes menu", () => FinishMenu.Register(api));
-            Core.Guard("Chopper Lighting menu", () => LightingMenu.Register(api, xenon));
+            Bodyshop.Register(api, xenon);
         });
     }
 

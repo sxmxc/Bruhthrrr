@@ -7,9 +7,9 @@ $pin = (Get-Content -Raw .config/dotnet-tools.json | ConvertFrom-Json).tools.s1i
 $cache = (dotnet nuget locals global-packages --list --force-english-output) -replace "^global-packages: ", ""
 $toolDir = "$cache/s1interop/$pin/tools/net8.0/any"
 Add-Type -Path "$toolDir/Mono.Cecil.dll"
-$outputs = @{
-    Mono = 'bin/DualRuntime/Mono/netstandard2.1/Bruhthrrr_Mono.dll'
+$outputs = [ordered]@{
     Il2cpp = 'bin/DualRuntime/Il2Cpp/net6.0/Bruhthrrr_Il2cpp.dll'
+    Mono = 'bin/DualRuntime/Mono/netstandard2.1/Bruhthrrr_Mono.dll'
 }
 
 function Test-PortableModule($module) {
@@ -79,6 +79,15 @@ function Test-Assembly($runtime, $file) {
 }
 
 function Test-Packages($root, [switch]$CompareBuild) {
+    $expected = foreach ($runtime in $outputs.Keys) {
+        "mods/Bruhthrrr_$runtime.dll"
+        "Bruhthrrr-$version-$runtime.zip"
+    }
+    $base = (Resolve-Path -LiteralPath $root).Path
+    foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File -Force) {
+        $name = [IO.Path]::GetRelativePath($base, $file.FullName).Replace('\','/')
+        if ($name -cnotin $expected) { throw "Unexpected package file $name" }
+    }
     foreach ($runtime in $outputs.Keys) {
         $entry = "mods/Bruhthrrr_$runtime.dll"
         $file = Join-Path $root $entry
@@ -115,6 +124,11 @@ function New-Packages {
         $null = New-Item -ItemType Directory packages/mods -Force
         Copy-Item "$stage/mods/*.dll" packages/mods -Force
         Copy-Item "$stage/*.zip" packages -Force
+        # Retire only superseded generated archives after both replacements passed validation.
+        foreach ($file in Get-ChildItem -LiteralPath packages -File -Filter 'Bruhthrrr-*.zip') {
+            if ($file.Name -cmatch '^Bruhthrrr-([0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta)\.[0-9]+)?)-(Il2cpp|Mono)\.zip$' -and
+                $Matches[1] -cne $version) { Remove-Item -LiteralPath $file.FullName }
+        }
         Test-Packages packages -CompareBuild
     } finally {
         if ($stage.Parent.FullName -eq (Resolve-Path obj).Path) { Remove-Item -LiteralPath $stage.FullName -Recurse -Force }

@@ -52,23 +52,23 @@ internal static class Sales
 
     internal static bool Blocked(DialogueHandler_VehicleSalesman seller, string label)
     {
-        if (seller != handler || (label != Constants.Code && !IsPayment(seller, label))) return false;
+        if (label != Constants.Code && !IsPayment(seller, label)) return false;
+        if (seller != handler || !FishNet.InstanceFinder.IsServer) return true;
         try { return !DeliveryPoint(seller); }
         catch (Exception ex) { Core.Warn("Delivery check", ex); return true; }
     }
 
     internal static bool Choose(DialogueHandler_VehicleSalesman seller, string label)
     {
-        if (seller != handler) return true;
         if (!IsPayment(seller, label))
         {
-            selected = label == Constants.Code;
+            if (seller == handler) selected = label == Constants.Code;
             return true;
         }
 
         // Consume one selection before spawning. Never fall through to the
         // vanilla debit-first callback, even on failure or a repeated click.
-        if (selected)
+        if (seller == handler && selected)
         {
             selected = false;
             Core.Guard("Chopper delivery", () => Purchase(seller, label == "BUY_CASH"));

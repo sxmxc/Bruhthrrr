@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**1.2.0-alpha.3** fixes a crash on the first lean in IL2CPP. If you have alpha.1 or alpha.2 installed, replace the old DLL before riding.
+**1.2.0-alpha.4** uses the biker recording for startup, idle and driving. It lowers the engine pitch on tuned bikes and smooths out steering corrections. Replace the old DLL before riding.
 
 ## Install
 
@@ -16,8 +16,8 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.3-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.3-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.3-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.3-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.4-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.4-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.4-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.4-Mono.zip) |
 
 ## Buy and ride
 
