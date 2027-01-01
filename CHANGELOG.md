@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
+- The Chopper uses the bikers’ engine recording for startup, idle, acceleration and cruising. Ease off the throttle to hear the engine note drop.
+- Rebuilt the Chopper on the Cheetah chassis. Steering, suspension and brakes follow the game’s vehicle controls. The bike and rider lean together as you steer, including while coasting. The hidden wheels can still catch kerbs outside the visible tyres.
+- Added three free finishes at the regular paint shop and Marco’s Bodyshop. Preview Rally Blue, Charcoal or Ember, or return to Standard paint to show your saved colour. Each Chopper remembers its own finish.
+- Co-op riders can see partial lean. Buying a regular paint colour clears the finish even when a client makes the purchase.
+- Fixed loading bay errors on the trunkless Chopper. Hyland Auto now checks clearance around the wheels and rejects repeated purchase confirmations.
+
+Gameplay is unchanged from 1.2.0-alpha.11.
+
 ## [1.2.0-alpha.11] - 2027-01-01
 
 - Paid paint changes now clear the biker finish on the host, including purchases by co-op clients. Clients can preview a colour and cancel without losing the finish.

@@ -4,20 +4,20 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**1.2.0-alpha.11** improves co-op paint and rider lean, engine sound after pausing and dealership delivery checks. Local handling is unchanged. The hidden road wheels can still catch kerbs outside the visible tyres.
+**1.2.0** adds three free biker finishes, motorcycle engine sounds from idle to cruising speed and a Cheetah chassis. The bike and rider lean together as you steer, even while coasting. The hidden road wheels can still catch kerbs outside the visible tyres.
 
 ## Install
 
 **Back up your save before buying a Chopper.** Keep Bruhthrrr installed while you own one. Saving without it can remove the bike from your save. To uninstall safely, restore a save from before you bought it.
 
 1. For **Schedule I 0.4.9f5**, install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) (0.7.5) and [S1API.Forked 3.3.0](https://github.com/ifBars/S1API/releases/tag/v3.3.0). Extract the entire S1API archive beside `Schedule I.exe`, including `Plugins` and `UserLibs`.
-2. If you’re updating, remove the old Bruhthrrr DLL from `Mods`. This includes the beta.
+2. If you’re updating, remove the old Bruhthrrr DLL from `Mods`, including any alpha or beta build.
 3. Pick **one** ZIP for your Steam branch and extract it beside `Schedule I.exe`.
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.11-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.11-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.11-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.11-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-Il2cpp.zip](packages/Bruhthrrr-1.2.0-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-Mono.zip](packages/Bruhthrrr-1.2.0-Mono.zip) |
 
 ## Buy and ride
 
@@ -27,16 +27,20 @@ Use the usual driving controls. Hold **A** or **D** to lean 34° in either direc
 
 **Co-op is experimental.** Only the host can buy a Chopper. Everyone needs the same mods in the same load order.
 
+<p align="center">
+  <img src="media/hyland-auto-chopper-listing.png" width="40%" alt="Jeremy’s vehicle list with the $7,500 Chopper selected">
+  <img src="media/chopper-rider-at-gas-mart-in-rain.png" width="57%" alt="Rider on a Chopper outside Gas Mart in the rain">
+</p>
+
 ### Biker finishes
 
 At the regular paint shop, use **Biker Finishes** to preview **Rally Blue**, **Charcoal** or **Ember**. Select **Apply finish** to keep it for free, or leave to cancel. **Standard paint** reveals your saved colour. Buying a regular paint swatch replaces the finish and costs the usual repaint fee.
 
 Each Chopper remembers its own finish. In Steam co-op, the host gets the regular shop panel. With Marco’s Bodyshop on IL2CPP, other players can also choose **Biker Finishes** through Marco’s menu. Switch back to **Standard paint** before trying Marco’s base paint colours.
 
-<p align="center">
-  <img src="media/hyland-auto-chopper-listing.png" width="40%" alt="Jeremy’s vehicle list with the $7,500 Chopper selected">
-  <img src="media/chopper-rider-at-gas-mart-in-rain.png" width="57%" alt="Rider on a Chopper outside Gas Mart in the rain">
-</p>
+| Ember preview at the paint shop | Charcoal installed at Marco’s |
+| --- | --- |
+| ![Chopper with the Ember finish selected for preview](media/chopper-repaint-ember-preview.png) | ![Marco’s Biker Finishes menu showing Charcoal installed](media/marcos-bodyshop-chopper-charcoal-installed.png) |
 
 ## Optional tuning on IL2CPP
 
