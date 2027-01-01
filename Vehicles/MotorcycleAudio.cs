@@ -37,9 +37,8 @@ internal sealed class MotorcycleAudio
         Replace(sound.EngineLoopSource);
     }
 
-    internal MotorcycleAudio(LandVehicle bike)
+    internal MotorcycleAudio(VehicleSound sound)
     {
-        var sound = bike.GetComponentInChildren<VehicleSound>(true);
         rev = sound.EngineStartSource;
         rev.SetBaseVolume(EngineVolume);
         rev.SetBasePitch(1f);

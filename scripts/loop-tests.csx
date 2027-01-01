@@ -73,7 +73,6 @@ namespace ScheduleOne.Vehicles
     public class LandVehicle
     {
         public VehicleSound Sound = new();
-        public T GetComponentInChildren<T>(bool all) => (T)(object)Sound;
         public bool IsOccupied = true, LocalPlayerIsDriver = true, BrakesApplied;
         public float currentThrottle, Speed_Kmh, TopSpeed = 78;
     }
@@ -100,7 +99,7 @@ namespace Bruhthrrr
                 var a = sound.EngineIdleSource;
                 var b = sound.EngineLoopSource;
                 MotorcycleAudio.Prepare(sound, biker);
-                var audio = new MotorcycleAudio(bike);
+                var audio = new MotorcycleAudio(sound);
                 Time.deltaTime = 1f / fps;
                 int overlaps = 0;
                 float pitch = 0;

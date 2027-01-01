@@ -2,6 +2,7 @@ using Bruhthrrr.Utils;
 using ScheduleOne;
 using ScheduleOne.PlayerScripts;
 using ScheduleOne.Vehicles;
+using ScheduleOne.Vehicles.Sound;
 using UnityEngine;
 
 namespace Bruhthrrr;
@@ -12,6 +13,7 @@ internal sealed class Riding
     private readonly LandVehicle bike;
     private readonly Transform model, pivot, front, rear;
     private readonly MotorcycleAudio audio;
+    private readonly VehicleSound sound;
     private Headlamp? headlamp;
     private BikerFinish? finish;
     private Player? rider;
@@ -22,7 +24,8 @@ internal sealed class Riding
     private Riding(LandVehicle vehicle)
     {
         bike = vehicle;
-        audio = new MotorcycleAudio(vehicle);
+        sound = bike.GetComponentInChildren<VehicleSound>(true);
+        audio = new MotorcycleAudio(sound);
         Core.Guard("Chopper finish", () => finish = new BikerFinish(bike));
         model = Motorcycle.Part(bike.transform, Constants.Model);
         Core.Guard("Chopper headlamp", () => headlamp = new Headlamp(bike, model));
@@ -153,11 +156,6 @@ internal sealed class Riding
         lean = rider ? Cornering.Lean(lean, axis, digital, Time.deltaTime) : 0f;
         model.localRotation = Quaternion.Euler(0, 180, lean);
         pivot.localRotation = Quaternion.Euler(0, bars * 20.8f, 0);
-        if (Core.DebugEnabled && rider && Time.unscaledTime >= nextTrace)
-        {
-            nextTrace = Time.unscaledTime + .5f;
-            Core.Trace($"Cornering local={local} speed={speed:F1} axis={axis:F2} throttle={bike.currentThrottle:F2} steer={turn:F1}/{bike.ActualMaxSteeringAngle:F1} lean={lean:F1}");
-        }
         spin = (spin + speed / 3.6f / .35f * Mathf.Rad2Deg * Time.deltaTime) % 360f;
         front.localRotation = rear.localRotation = Quaternion.Euler(spin, 0, 0);
         if (rider != null)
@@ -173,5 +171,30 @@ internal sealed class Riding
                 Core.Warn("Chopper grip tracking", ex);
             }
         }
+        if (Core.DebugEnabled && local && Time.unscaledTime >= nextTrace)
+        {
+            nextTrace = Time.unscaledTime + .1f;
+            TraceHandling(axis, turn);
+        }
+    }
+
+    private void TraceHandling(float axis, float steer)
+    {
+        var velocity = bike.transform.InverseTransformDirection(bike.Rb.velocity) * 3.6f;
+        float yaw = Vector3.Dot(bike.Rb.angularVelocity, bike.transform.up) * Mathf.Rad2Deg;
+        int grounded = 0;
+        float frontSlip = 0f, rearSlip = 0f;
+        foreach (var wheel in bike.Wheels)
+        {
+            if (wheel.IsWheelGrounded()) grounded++;
+            if (wheel.IsSteerWheel) frontSlip = Mathf.Max(frontSlip, wheel.DriftIntensity);
+            else rearSlip = Mathf.Max(rearSlip, wheel.DriftIntensity);
+        }
+        // VehicleSound records significant impacts even when the engine is off.
+        bool impact = sound.lastCollisionTime > 0f && Time.time - sound.lastCollisionTime < .25f;
+        Core.Trace($"Cornering speed={velocity.z:F1} side={velocity.x:F1} yaw={yaw:F1} " +
+            $"axis={axis:F2} throttle={bike.currentThrottle:F2} steer={steer:F1} lean={lean:F1} " +
+            $"brake={bike.BrakesApplied} handbrake={bike.HandbrakeApplied} grounded={grounded} " +
+            $"slipFront={frontSlip:F2} slipRear={rearSlip:F2} impact={impact}");
     }
 }

@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**1.2.0-alpha.6** restores a full visual lean, leaves steering to the game and Chassis, and slows down the engine sounds.
+**1.2.0-alpha.7** changes how the hidden chassis handles tight turns and coasting. It restores the donor car’s wheelbase and tyres and lowers the centre of mass.
 
 ## Install
 
@@ -16,8 +16,8 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.6-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.6-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.6-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.6-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.7-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.7-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.7-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.7-Mono.zip) |
 
 ## Buy and ride
 

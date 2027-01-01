@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.7] - 2027-01-01
+
+- Restored the hidden chassis’s original wheelbase and wet and dry tyres. Lowered its centre of mass to reduce wheel lift in hard turns. The Chopper keeps its narrow footprint, Cheetah power and brakes, and input-only visual lean.
+- Extended the dealership clearance check for the parked front wheels.
+- Expanded the optional driving log to show sideways motion, turn rate, brake state, ground contact, tyre slip and recent impacts.
+
 ## [1.2.0-alpha.6] - 2027-01-01
 
 - Removed the Chopper’s steering angle and steering rate overrides. Left and right input now tilt the visible bike and rider independently of speed, throttle and upgrades. Holding a direction keeps the same lean through coasting, stopping and reversing.

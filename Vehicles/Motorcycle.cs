@@ -24,8 +24,8 @@ internal static class Motorcycle
         Core.Guard("Biker finishes", BikerFinish.Prepare);
         var model = Part(source.transform, Constants.Model);
         var seat = source.Seat.SittingPoint;
-        var axle = Part(model, "Wheel_Front");
-        var rear = Part(model, "Wheel_Rear");
+        Part(model, "Wheel_Front");
+        Part(model, "Wheel_Rear");
         var wheels = root.GetComponentsInChildren<Wheel>(true);
         if (wheels.Length != 4 || !bike.Seats[0].isDriverSeat || !bike.Color || !bike.Rb ||
             !bike.intObj || !bike.boundingBox || !bike.vehicleModel || !seat || !Part(model, "Pivot"))
@@ -85,16 +85,17 @@ internal static class Motorcycle
             pusher.GetComponent<BoxCollider>().size = new Vector3(.6f, .8f, .36f);
         }
 
+        // The visible hubs move with the lean. Keep the donor's wheelbase and
+        // tyre curves on the hidden chassis, narrowing only the track.
         foreach (var wheel in wheels)
         {
             var offset = root.transform.InverseTransformPoint(wheel.transform.position);
-            var hub = offset.z > 0 ? axle : rear;
-            offset.z = model.InverseTransformPoint(hub.position).z;
             offset.x = Mathf.Sign(offset.x) * Constants.Track * .5f;
             wheel.transform.position = root.transform.TransformPoint(offset);
             wheel.DriftParticlesEnabled = false;
         }
-        bike.centerOfMass.localPosition = new Vector3(0, -.42f, 0);
+        // Reduce lateral load transfer on the narrow chassis under hard cornering.
+        bike.centerOfMass.localPosition = new Vector3(0, Constants.Ground + .12f, 0);
         Core.Guard("Cheetah handling", () => ApplyHandling(bike));
         bike.reverseMultiplier = .32f;
         var camera = root.GetComponent<VehicleCamera>();
@@ -112,9 +113,9 @@ internal static class Motorcycle
         if (!cheetah) throw new InvalidOperationException("Missing Cheetah prefab. Keeping donor handling.");
 
         // Match driving force per unit mass with the smaller wheels and lighter chassis.
-        var tire = cheetah._driveWheels[0];
         // Both prefabs use a 0.5 m WheelCollider radius before transform scale.
-        float radiusRatio = bike._driveWheels[0].transform.lossyScale.y / tire.transform.lossyScale.y;
+        float radiusRatio = bike._driveWheels[0].transform.lossyScale.y /
+            cheetah._driveWheels[0].transform.lossyScale.y;
         float torqueRatio = (bike.Rb.mass / cheetah.Rb.mass) * radiusRatio;
         var torque = new AnimationCurve(cheetah.motorTorque.keys);
         // LandVehicle also uses this curve in reverse. Taper the end instead of
@@ -125,12 +126,7 @@ internal static class Motorcycle
         bike.BrakeForceMultiplier = cheetah.BrakeForceMultiplier * radiusRatio;
         bike.handBrakeForce = cheetah.handBrakeForce * torqueRatio;
         bike.downforce = cheetah.downforce;
-        foreach (var wheel in bike._driveWheels)
-        {
-            wheel._defaultData = tire._defaultData;
-            wheel._rainOverrideData = tire._rainOverrideData;
-        }
-        Core.Log($"Chopper handling set from Cheetah, gearing={bike.diffGearing:F2}, top speed={bike.TopSpeed}.");
+        Core.Log($"Chopper power and brakes set from Cheetah, gearing={bike.diffGearing:F2}, top speed={bike.TopSpeed}.");
     }
 
     internal static Motorbike FindSource(string name)
