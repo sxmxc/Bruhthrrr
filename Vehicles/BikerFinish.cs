@@ -2,6 +2,7 @@ using Constants = Bruhthrrr.Utils.Constants;
 using ScheduleOne.DevUtilities;
 using ScheduleOne.Networking;
 using ScheduleOne.Vehicles;
+using ScheduleOne.Vehicles.Modification;
 using Steamworks;
 using UnityEngine;
 
@@ -36,6 +37,7 @@ internal sealed class BikerFinish
         (paints.TryGetValue(variant, out var material) && material);
 
     private readonly LandVehicle bike;
+    private EVehicleColor ownedColor;
     private readonly List<(MeshRenderer Renderer, int Index, MaterialPropertyBlock Original)> slots = new();
     private readonly MaterialPropertyBlock overlay = new();
     private int displayed, remote;
@@ -48,6 +50,7 @@ internal sealed class BikerFinish
     internal BikerFinish(LandVehicle bike)
     {
         this.bike = bike;
+        ownedColor = bike.OwnedColor;
         foreach (var part in bike.Color.BodyMeshes)
             slots.Add((part.Renderer, part.MaterialIndex, new MaterialPropertyBlock()));
     }
@@ -71,6 +74,7 @@ internal sealed class BikerFinish
         if (!Guid.TryParse(id, out var parsed) || parsed == Guid.Empty) return "Bike is still loading.";
         Show(variant);
         FinishSave.Set(id, variant);
+        ownedColor = bike.OwnedColor;
         guid = id;
         preview = null;
         nextRefresh = 0;
@@ -79,7 +83,12 @@ internal sealed class BikerFinish
 
     internal void Update()
     {
-        if (!bike.IsSpawned || Time.unscaledTime < nextRefresh) return;
+        if (!bike.IsSpawned) return;
+        // Paid swatches change OwnedColor on the host, even when a client bought
+        // the paint. A preview changes only the material.
+        if (bike.IsServer && bike.IsPlayerOwned && bike.OwnedColor != ownedColor && Apply(0) == null)
+            FinishPanel.PaintBought(this);
+        if (Time.unscaledTime < nextRefresh) return;
         nextRefresh = Time.unscaledTime + .5f;
         if (bike.IsServer) guid = bike.GUID.ToString();
         try { SyncLobby(); }

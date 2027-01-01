@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.11] - 2027-01-01
+
+- Paid paint changes now clear the biker finish on the host, including purchases by co-op clients. Clients can preview a colour and cancel without losing the finish.
+- Other players now see partial lean when you steer gently. Local handling is unchanged.
+- Fixed a gap in engine sound after pausing during a rev.
+- Hyland Auto checks clearance for the hidden wheels. The mod checks the donor before converting it and skips rider setup if construction fails.
+- Marco’s original lighting controls stay available if the Chopper Lighting menu fails to register.
+
 ## [1.2.0-alpha.10] - 2027-01-01
 
 - Fixed a parked Chopper launching or spinning on load. The bike now gets its rotational inertia from the complete Cheetah before switching to the narrow collision body, even when the game has physics paused.

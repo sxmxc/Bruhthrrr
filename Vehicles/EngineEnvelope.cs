@@ -21,6 +21,12 @@ internal sealed class EngineEnvelope
     internal float Pitch { get; private set; }
     internal float Volume { get; private set; }
 
+    internal void CancelRev()
+    {
+        pending = Rev.None;
+        remaining = Gain = 0f;
+    }
+
     internal Rev Step(float dt, bool occupied, bool local, float throttle, float speed, bool braking)
     {
         if (dt <= 0) return Rev.None;

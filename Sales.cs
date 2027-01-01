@@ -78,9 +78,11 @@ internal static class Sales
 
     private static Transform? DeliveryPoint(DialogueHandler_VehicleSalesman seller)
     {
+        // The Cheetah's wheel centres reach 0.82 m either side of the bike.
+        var clearance = new Vector3(1f, 1.14f, 1.5f);
         foreach (var point in seller.Salesman.Dealership.SpawnPoints)
         {
-            if (point && !Physics.CheckBox(point.position, new Vector3(.63f, 1.14f, 1.5f),
+            if (point && !Physics.CheckBox(point.position, clearance,
                     point.rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore)) return point;
         }
         return null;

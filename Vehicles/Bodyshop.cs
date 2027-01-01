@@ -16,26 +16,37 @@ internal static class Bodyshop
             ?? throw new MissingMethodException(api.FullName, "Gate");
         var gate = (Action<string, Func<LandVehicle, string?>>)method.CreateDelegate(
             typeof(Action<string, Func<LandVehicle, string>>));
-        // Suspension also lowers the car. Looks bundles rim paint and window tint.
-        foreach (var id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })
+        // Suspension also lowers the car.
+        foreach (var id in new[] { "stance", "hydraulics", "suspension", "trunk", "booster" })
             gate(id, HideOnChopper);
 
         var entry = api.Assembly.GetType("MarcosBodyshop.Api.BodyshopEntry", true)!;
         typeof(Bodyshop).GetMethod(nameof(RegisterEntries), BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(entry).Invoke(null, new object[] { api, xenon });
+            .MakeGenericMethod(entry).Invoke(null, new object[] { api, xenon, gate });
     }
 
     // An empty result hides the category. Null leaves other vehicles alone.
     private static string? HideOnChopper(LandVehicle vehicle) =>
         vehicle && vehicle.VehicleCode == Constants.Code ? "" : null;
 
-    private static void RegisterEntries<T>(Type api, bool xenon) where T : class, new()
+    private static void RegisterEntries<T>(Type api, bool xenon,
+        Action<string, Func<LandVehicle, string?>> gate) where T : class, new()
     {
         var category = api.Assembly.GetType("MarcosBodyshop.Api.BodyshopCategory", true)!;
         var register = api.GetMethod("RegisterCategory", new[] { category })
             ?? throw new MissingMethodException(api.FullName, "RegisterCategory");
         Core.Guard("Biker Finishes menu", () => register.Invoke(null, new[] { Finishes<T>(category) }));
-        Core.Guard("Chopper Lighting menu", () => register.Invoke(null, new[] { Lighting<T>(api, xenon) }));
+        Core.Guard("Chopper Lighting menu", () =>
+        {
+            var get = api.GetMethod("Category", new[] { typeof(string) })
+                ?? throw new MissingMethodException(api.FullName, "Category");
+            var looks = get.Invoke(null, new object[] { "looks" })
+                ?? throw new InvalidOperationException("Marco's Lights & Looks category is unavailable.");
+            register.Invoke(null, new[] { Lighting<T>(looks, xenon) });
+            if (get.Invoke(null, new object[] { LightingId }) == null)
+                throw new InvalidOperationException("Marco's did not register Chopper Lighting.");
+            gate("looks", HideOnChopper);
+        });
     }
 
     private static object Finishes<T>(Type category) where T : class, new()
@@ -90,12 +101,10 @@ internal static class Bodyshop
         return finishes;
     }
 
-    private static object Lighting<T>(Type api, bool xenon)
+    private const string LightingId = "bruhthrrr_lighting";
+
+    private static object Lighting<T>(object looks, bool xenon)
     {
-        var get = api.GetMethod("Category", new[] { typeof(string) })
-            ?? throw new MissingMethodException(api.FullName, "Category");
-        var looks = get.Invoke(null, new object[] { "looks" })
-            ?? throw new InvalidOperationException("Marco's Lights & Looks category is unavailable.");
         var category = looks.GetType();
         FieldInfo Field(string name) => category.GetField(name) ?? throw new MissingFieldException(category.FullName, name);
         var entries = (Func<LandVehicle, IEnumerable<T>>)Field("Entries").GetValue(looks)!;
@@ -123,7 +132,7 @@ internal static class Bodyshop
             var field = Field(name);
             field.SetValue(lights, field.GetValue(looks));
         }
-        Field("Id").SetValue(lights, "bruhthrrr_lighting");
+        Field("Id").SetValue(lights, LightingId);
         Field("Label").SetValue(lights, "Lighting");
         Field("AppliesTo").SetValue(lights, (Func<LandVehicle, bool>)ForBike);
         Field("Entries").SetValue(lights, (Func<LandVehicle, IEnumerable<T>>)Lights);

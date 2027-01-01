@@ -22,9 +22,11 @@ internal static class FinishPanel
     {
         Close();
         var bike = shop.currentVehicle;
-        if (!bike || !bike.IsServer || !bike.IsPlayerOwned || BikerFinish.For(bike) is not { } paint) return;
+        if (!bike || !bike.IsPlayerOwned || BikerFinish.For(bike) is not { } paint) return;
         menu = shop;
         finish = paint;
+        // Clients still need to see and cancel native colour previews.
+        if (!bike.IsServer) return;
         try
         {
             root = UIFactory.Panel("ChopperFinishes", shop.canvas.transform, new Color(.055f, .065f, .085f, .95f),
@@ -106,14 +108,15 @@ internal static class FinishPanel
     {
         if (menu != shop || finish is not { } paint) return;
         paint.Preview(0);
+        if (!apply) return;
         Display(0);
         // A vanilla colour purchase still goes through the game's paid button.
         if (shop.selectedColor != shop.currentVehicle.OwnedColor) apply!.interactable = false;
     }
 
-    internal static void PaintBought(VehicleModMenu shop)
+    internal static void PaintBought(BikerFinish paint)
     {
-        if (menu == shop && finish is { } paint && paint.Apply(0) == null) Display(0);
+        if (finish == paint && apply) Display(0);
     }
 
     internal static void Frame()

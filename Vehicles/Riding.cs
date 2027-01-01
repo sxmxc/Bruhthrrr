@@ -151,10 +151,18 @@ internal sealed class Riding
         if (!rider && Mathf.Abs(speed) < .1f) return;
         float turn = bike.CurrentSteerAngle;
         bool local = bike.LocalPlayerIsDriver;
-        // Remote steering can retain up to three degrees when the driver lets go.
-        float axis = local ? GameInput.MotionAxis.x : (Mathf.Abs(turn) > 3f ? Mathf.Sign(turn) : 0f);
-        if (local && !bike.State.IsAcceptingInput) axis = 0f;
-        bool digital = !local || GameInput.GetCurrentInputDeviceIsKeyboardMouse();
+        float axis = 0f;
+        if (local)
+        {
+            if (bike.State.IsAcceptingInput) axis = GameInput.MotionAxis.x;
+        }
+        else if (Mathf.Abs(turn) > 3f)
+        {
+            // Replication can leave up to three degrees after the driver releases the stick.
+            float limit = bike.ActualMaxSteeringAngle;
+            if (limit > 0f) axis = turn / limit;
+        }
+        bool digital = local && GameInput.GetCurrentInputDeviceIsKeyboardMouse();
         if (rider) corner.Update(axis, digital, Time.deltaTime);
         model.localRotation = Quaternion.Euler(0, 0, corner.Lean);
         pivot.localRotation = Quaternion.Euler(0, corner.Bars, 0);

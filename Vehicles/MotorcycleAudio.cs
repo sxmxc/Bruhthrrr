@@ -19,6 +19,11 @@ internal sealed class MotorcycleAudio
     {
         // The prefab is inactive. AudioSourceController caches its source in Awake.
         var clip = source.BurnoutController.GetComponent<AudioSource>().clip;
+        static bool HasSource(AudioSourceController controller) => controller && controller.GetComponent<AudioSource>();
+        if (!clip || !sound || !HasSource(sound.EngineStartSource) ||
+            !HasSource(sound.EngineIdleSource) || !HasSource(sound.EngineLoopSource))
+            throw new InvalidOperationException("Missing Chopper engine clip or audio source.");
+
         void Replace(AudioSourceController controller)
         {
             var layer = controller.GetComponent<AudioSource>();
@@ -79,6 +84,7 @@ internal sealed class MotorcycleAudio
 
     internal void Stop()
     {
+        envelope.CancelRev();
         loop.Stop();
         StopRev();
     }

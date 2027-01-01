@@ -15,36 +15,42 @@ internal static class Motorcycle
     // Motorbike root (it would bring its own NetworkObject and camp behaviour).
     internal static void Build(GameObject root) => Core.Guard("Chopper construction", () =>
     {
+        // S1API retains the donor even if OnBuild fails. Check its dependencies
+        // before hiding the car, moving the seat or changing any colliders.
+        Template = null;
         var bike = root.GetComponent<LandVehicle>();
         var source = FindSource(Constants.Source);
-        var audio = root.GetComponentInChildren<VehicleSound>(true);
-        audio.transform.localPosition = Vector3.zero;
-        MotorcycleAudio.Prepare(audio, source);
-        Core.Guard("Biker finishes", BikerFinish.Prepare);
         var model = Part(source.transform, Constants.Model);
         var seat = source.Seat.SittingPoint;
+        Part(model, "Pivot");
         Part(model, "Wheel_Front");
         Part(model, "Wheel_Rear");
+        var camera = root.GetComponent<VehicleCamera>();
         var wheels = root.GetComponentsInChildren<Wheel>(true);
-        if (wheels.Length != 4 || !bike.Seats[0].isDriverSeat || !bike.Color || !bike.Rb ||
-            !bike.intObj || !bike.boundingBox || !bike.vehicleModel || !seat || !Part(model, "Pivot"))
+        var pushers = root.GetComponentsInChildren<VehiclePusher>(true);
+        if (!seat || !bike || !bike.Rb || !bike.vehicleModel || !bike.Color || !bike.Storage ||
+            !bike.intObj || !bike.boundingBox || !bike.NavMeshObstacle || bike.motorTorque == null ||
+            !camera || !camera.cameraOrigin || wheels.Length != 4 ||
+            bike.Seats.Length == 0 || !bike.Seats[0] || !bike.Seats[0].isDriverSeat || bike.exitPoints.Count == 0)
             throw new InvalidOperationException("Unexpected vehicle layout.");
+        if (!bike.lights || bike.lights.headLightSources.Length == 0 || !bike.lights.headLightSources[0] ||
+            bike.lights.brakeLightSources.Length == 0 || !bike.lights.brakeLightSources[0])
+            throw new InvalidOperationException("Missing vehicle lights.");
+        foreach (var wheel in wheels)
+            if (!wheel.staticCollider) throw new InvalidOperationException("Missing parked wheel collider.");
+        foreach (var pusher in pushers)
+            if (!pusher.GetComponent<BoxCollider>()) throw new InvalidOperationException("Missing pusher collider.");
+        for (int i = 0; i < bike.exitPoints.Count; i++)
+            if (!bike.exitPoints[i]) throw new InvalidOperationException("Missing vehicle exit.");
 
-        var parent = bike.vehicleModel.transform;
-        foreach (var lod in root.GetComponentsInChildren<LODGroup>(true)) lod.enabled = false;
-        foreach (var mesh in root.GetComponentsInChildren<Renderer>(true)) mesh.enabled = false;
-        foreach (var trunk in root.GetComponentsInChildren<StorageEntityInteractable>(true))
-            trunk.gameObject.SetActive(false);
-        // LoadingDock.SetOccupant always reads Storage.ItemSlots. Awake will build
-        // an empty list on the clone, with no usable trunk or cargo to save.
-        bike.Storage.SlotCount = 0;
-
-        // The model and seat tilt together, independently of the road wheels.
-        var visual = Object.Instantiate(model.gameObject, parent, false);
+        var lods = root.GetComponentsInChildren<LODGroup>(true);
+        var meshes = root.GetComponentsInChildren<Renderer>(true);
+        var audio = root.GetComponentInChildren<VehicleSound>(true);
+        var visual = Object.Instantiate(model.gameObject, bike.vehicleModel.transform, false);
+        visual.SetActive(false);
         visual.name = Constants.Model;
         visual.transform.rotation = root.transform.rotation;
         visual.transform.position = root.transform.TransformPoint(Vector3.up * Constants.Ground);
-        visual.SetActive(true);
         var paint = new List<VehicleColor.BodyMesh>();
         foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -55,9 +61,20 @@ internal static class Motorcycle
                     paint.Add(new VehicleColor.BodyMesh { Renderer = renderer, MaterialIndex = i });
         }
         if (paint.Count == 0) throw new InvalidOperationException("Chopper paint slots missing.");
+        MotorcycleAudio.Prepare(audio, source);
+        audio.transform.localPosition = Vector3.zero;
+        Core.Guard("Biker finishes", BikerFinish.Prepare);
+        foreach (var lod in lods) lod.enabled = false;
+        foreach (var mesh in meshes) mesh.enabled = false;
+        foreach (var trunk in root.GetComponentsInChildren<StorageEntityInteractable>(true))
+            trunk.gameObject.SetActive(false);
+        // LoadingDock.SetOccupant always reads Storage.ItemSlots. Awake will build
+        // an empty list on the clone, with no usable trunk or cargo to save.
+        bike.Storage.SlotCount = 0;
         bike.Color.BodyMeshes = new VehicleColor.BodyMesh[paint.Count];
         for (int i = 0; i < paint.Count; i++) bike.Color.BodyMeshes[i] = paint[i];
 
+        // The model and seat tilt together, independently of the road wheels.
         var driver = bike.Seats[0];
         bike.Seats = [driver];
         driver.transform.SetParent(visual.transform, false);
@@ -77,7 +94,7 @@ internal static class Motorcycle
         body.enabled = false;
         body.center = new Vector3(0, .06f, -.04f);
         body.size = new Vector3(.54f, .85f, 2.32f);
-        foreach (var pusher in root.GetComponentsInChildren<VehiclePusher>(true))
+        foreach (var pusher in pushers)
         {
             pusher.transform.localPosition = new Vector3(0, 0, Mathf.Sign(pusher.transform.localPosition.z) * 1.17f);
             pusher.GetComponent<BoxCollider>().size = new Vector3(.6f, .8f, .36f);
@@ -97,11 +114,11 @@ internal static class Motorcycle
         bike.motorTorque = torque;
         bike.reverseMultiplier = .32f;
 
-        var camera = root.GetComponent<VehicleCamera>();
         camera.cameraOrigin.localPosition = new Vector3(0, .65f, .06f);
         camera.lateralOffset = 3.55f;
         camera.verticalOffset = 1.68f;
         FitLights(bike, visual.transform);
+        visual.SetActive(true);
         Template = bike;
         Core.Trace($"Built {bike.VehicleCode} from {source.name}, {wheels.Length} contacts, {paint.Count} paint slots, seat {driver.transform.localPosition}");
     });
