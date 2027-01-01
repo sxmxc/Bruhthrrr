@@ -46,7 +46,7 @@ public sealed class Core : MelonMod
             if (chassis != null)
                 Guard("Chopper xenon", () => xenon = Xenon.Initialize(
                     chassis.GetType().Assembly, chassis.Info.Version, HarmonyInstance));
-            Tuning.Initialize(chassis?.GetType().Assembly, shop?.GetType().Assembly, xenon);
+            if (shop != null) Bodyshop.Register(shop.GetType().Assembly, xenon);
         });
     }
 

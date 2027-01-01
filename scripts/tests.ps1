@@ -37,7 +37,7 @@ Add-Type -TypeDefinition "namespace AudioTest {`n$audio`n}"
 [AudioTest.Bruhthrrr.AudioTests]::Run()
 Write-Host 'Rev envelope and streamed loop tests passed.'
 # Compile the real handling and compatibility logic against isolated stand-ins.
-$source = foreach ($name in 'Tuning','Bodyshop','Cornering','Xenon','Headlamp','BikerFinish','FinishSave') {
+$source = foreach ($name in 'Bodyshop','Cornering','Xenon','Headlamp','BikerFinish','FinishSave') {
     $code = Get-Content -Raw "$PSScriptRoot/../Vehicles/$name.cs"
     "namespace Bruhthrrr {`n" + $code.Replace('namespace Bruhthrrr;', '') + "`n}"
 }

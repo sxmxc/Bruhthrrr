@@ -9,12 +9,25 @@ namespace Bruhthrrr;
 // Use Marco's public category API without loading the optional mod on Mono.
 internal static class Bodyshop
 {
-    internal static void Register(Type api, bool xenon)
+    internal static void Register(Assembly shop, bool xenon)
     {
+        var api = shop.GetType("MarcosBodyshop.Api.BodyshopApi", true)!;
+        var method = api.GetMethod("Gate", new[] { typeof(string), typeof(Func<LandVehicle, string>) })
+            ?? throw new MissingMethodException(api.FullName, "Gate");
+        var gate = (Action<string, Func<LandVehicle, string?>>)method.CreateDelegate(
+            typeof(Action<string, Func<LandVehicle, string>>));
+        // Suspension also lowers the car. Looks bundles rim paint and window tint.
+        foreach (var id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })
+            gate(id, HideOnChopper);
+
         var entry = api.Assembly.GetType("MarcosBodyshop.Api.BodyshopEntry", true)!;
         typeof(Bodyshop).GetMethod(nameof(RegisterEntries), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(entry).Invoke(null, new object[] { api, xenon });
     }
+
+    // An empty result hides the category. Null leaves other vehicles alone.
+    private static string? HideOnChopper(LandVehicle vehicle) =>
+        vehicle && vehicle.VehicleCode == Constants.Code ? "" : null;
 
     private static void RegisterEntries<T>(Type api, bool xenon) where T : class, new()
     {

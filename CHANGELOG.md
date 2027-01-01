@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.5] - 2027-01-01
+
+- Removed Bruhthrrr’s steering overrides and periodic Chassis upgrade checks. The Chopper turns more gradually and the rider follows the front wheel through coasting turns and reversals.
+- Matched the engine loop to the startup and throttle revs. Idle, cruising and acceleration now use one continuous note with shared volume and distance settings.
+
 ## [1.2.0-alpha.4] - 2027-01-01
 
 - Replaced all three Chopper engine clips with the bikers’ recording. Long rides and remounts can no longer switch back to car audio. Lowered the driving note to match the startup and throttle revs.

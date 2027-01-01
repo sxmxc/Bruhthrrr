@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**1.2.0-alpha.4** uses the biker recording for startup, idle and driving. It lowers the engine pitch on tuned bikes and smooths out steering corrections. Replace the old DLL before riding.
+**1.2.0-alpha.5** lets the game and Chassis steer the bike. The rider follows the front wheel through coasting turns, and engine volume stays more consistent from idle to acceleration.
 
 ## Install
 
@@ -16,14 +16,14 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.4-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.4-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.4-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.4-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.5-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.5-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.5-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.5-Mono.zip) |
 
 ## Buy and ride
 
 Ask Jeremy to buy a vehicle. Look for **Chopper** between Shitbox and Veeper. Jeremy checks your online balance even if you plan to pay cash. If the lot is full, clear a delivery space first.
 
-Use the usual driving controls. Hold a turn and the bike leans with you, up to 34° at speed. Let go and it eases upright. Press **H** to toggle the headlight. The regular paint shop can repaint the tank and rear mudguard.
+Use the usual driving controls. The bike leans with the steering, up to 24° at speed. It straightens as the wheels centre. Press **H** to toggle the headlight. The regular paint shop can repaint the tank and rear mudguard.
 
 **Co-op is experimental.** Only the host can buy a Chopper. Everyone needs the same mods in the same load order.
 

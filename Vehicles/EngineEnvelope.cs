@@ -16,8 +16,7 @@ internal sealed class EngineEnvelope
     internal bool Resting => !running && Load <= 0 && Gain <= 0 && Volume <= 0;
     internal float Load { get; private set; }
     internal float Gain { get; private set; }
-    internal bool Idle { get; private set; } = true;
-    internal float Pitch { get; private set; } = .65f;
+    internal float Pitch { get; private set; }
     internal float Volume { get; private set; }
 
     internal Rev Step(float dt, bool occupied, bool local, float throttle, float speed, bool braking)
@@ -43,11 +42,10 @@ internal sealed class EngineEnvelope
         float load = steadyTime >= 1f ? Math.Min(.18f, demand) : demand;
         Load = Approach(Load, load, dt * (load > Load ? 5f : 3f));
 
-        Idle = Load < .1f && kph < (Idle ? 5f : 3f);
+        // One continuous engine note. Road speed and load change pitch only.
         float road = Math.Min(1f, kph / 60f);
-        Pitch = .65f + .09f * road + .09f * Load;
-        float level = .46f + .21f * road + .33f * Load;
-        Volume = Approach(Volume, occupied ? level : 0f, dt * 4f);
+        Pitch = .5f + .24f * road + .09f * Load;
+        Volume = Approach(Volume, occupied ? 1f : 0f, dt * 4f);
 
         remaining -= dt;
         remoteDelay -= dt;

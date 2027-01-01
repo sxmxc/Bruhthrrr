@@ -13,8 +13,8 @@ public static partial class Constants
 
     internal const float Price = 7500f;
     internal const float TopSpeed = 60f;
-    internal const float Steering = 36f;
+    internal const float Steering = 24f;
     internal const float Track = .66f;
     internal const float Ground = -.63f;
-    internal const float MaxLean = 34f;
+    internal const float MaxLean = Steering;
 }

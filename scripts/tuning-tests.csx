@@ -125,18 +125,10 @@ namespace UnityEngine
 
 namespace Chassis.Api
 {
-    public sealed class TuningStats
-    {
-        public float Steer = 1f, Gearing = 1f;
-    }
-
     public static class ChassisApi
     {
-        public static LandVehicle? Tuned;
         public static string? Preview;
         public static string? ShownTuning(LandVehicle v, string key) => key == "xenon" ? Preview : null;
-        public static TuningStats TuningStatsOf(LandVehicle v) =>
-            v == Tuned ? new TuningStats { Steer = 1.15f, Gearing = 1.3f } : new TuningStats();
     }
 }
 
@@ -329,72 +321,27 @@ namespace Bruhthrrr
 
         private static void CheckCornering()
         {
-            if (Cornering.Lock(0, 1.3f, 1) != 36 || Cornering.Lock(60, 1, 1) != 16 ||
-                Cornering.Lock(30, 1, 1) >= Cornering.Lock(30, 1, 1.3f))
-                throw new Exception("Steering limits or gearing changed");
-            if (Cornering.Lock(20, 1.3f, 1.3f) != 36 || Cornering.Lock(60, 1.3f, 1.3f) != 16 ||
-                Cornering.Lock(78, 1.3f, 1.3f) != 16 || Cornering.Lock(40, 1.3f, 1.3f) >= 28)
-                throw new Exception("Tuned lock did not taper with road speed");
-            if (Cornering.DriverInput(-1, 9) != 0 || Cornering.DriverInput(-1, .5f) != -1 ||
-                Cornering.RemoteInput(-3, 16) != 0 || Cornering.RemoteInput(16, 16) != 1)
-                throw new Exception("Wheel reversal or replicated steering dead zone");
-            foreach (int fps in new[] { 20, 60, 144 })
+            // Replay the wheel angles during the reported left coast, then mirror it.
+            foreach (int side in new[] { -1, 1 })
             {
-                var turn = new Cornering();
-                void Hold(float seconds, float speed, float input)
-                {
-                    for (int i = 0; i < seconds * fps; i++)
-                        turn.Step(1f / fps, speed, input);
-                }
-                Hold(1, 0, 1);
-                if (turn.Lean != 0) throw new Exception("Leaned at rest");
-                Hold(2, 10, 1);
-                if (turn.Lean != -8 || Cornering.DriverInput(-.04f, 0) != 0)
-                    throw new Exception("Low speed lean or stick drift");
-                Hold(2, 20, 1);
-                if (Math.Abs(turn.Lean + 16) > .01) throw new Exception("City-speed lean");
-                Hold(2, 0, 0);
-                Hold(.4f, 40, 1);
-                if (turn.Lean != -28) throw new Exception("Lean entry timing");
-                Hold(4, 40, 1);
-                if (Math.Abs(turn.Lean + 28) > .01) throw new Exception("Stopped leaning during turn");
-                Hold(.1f, 40, 0);
-                if (turn.Lean > -12) throw new Exception("Snapped upright");
-                Hold(1, 70, -1);
-                if (turn.Lean < 33.9 || turn.Lean > 34) throw new Exception("Reversal or lean limit");
-                Hold(2, 0, -1);
-                if (turn.Lean != 0) throw new Exception("Did not recover at stop");
-                Hold(1, -20, 1);
-                if (Math.Abs(turn.Lean) > 3.01) throw new Exception("Excess reverse lean");
-
-                foreach (int side in new[] { -1, 1 })
-                foreach (int ms in new[] { 0, 50, 100, 133, 150, 200 })
-                {
-                    Hold(2, 60, side);
-                    for (int i = 0; i < Math.Round(ms * fps / 1000.0); i++)
-                    {
-                        float before = turn.Lean;
-                        turn.Step(1f / fps, 60, -side);
-                        if (Math.Abs(turn.Lean - before) > 100f / fps + .001f || turn.Lean * side > 0)
-                            throw new Exception("Short countersteer threw the bike across upright");
-                    }
-                    Recover();
-                    Hold(1f / fps, 60, side);
-                    Recover();
-                }
-
-                void Recover()
-                {
-                    for (int i = 0; i < 2 * fps; i++)
-                    {
-                        float before = turn.Lean;
-                        turn.Step(1f / fps, 60, 0);
-                        if (turn.Lean * before < 0 || Math.Abs(turn.Lean) > Math.Abs(before))
-                            throw new Exception($"Overshoot at {fps} FPS: {before} to {turn.Lean}");
-                    }
-                    if (turn.Lean != 0)
-                        throw new Exception("Residual lean after correction");
-                }
+                float Lean(float speed, float angle) => -side * Cornering.Lean(speed, angle * side, true);
+                float powered = Lean(74.7f, 4);
+                float coast = Lean(69.7f, 5.6f);
+                if (powered <= 0 || coast < powered || coast - powered > 2)
+                    throw new Exception("Excess bank on throttle release");
+                if (Lean(41.2f, 13) > Constants.MaxLean || Lean(17.7f, 31.1f) > 9 ||
+                    Lean(0, 36) != 0 || Lean(-15, 22) > 3)
+                    throw new Exception("Coasting, stopping or reverse lean");
+                if (Lean(68.1f, 4) <= 0 || Lean(65, 0) != 0 || Lean(64.8f, -5.6f) >= 0)
+                    throw new Exception("Lean opposed the wheels on reversal");
+                // The log shows Chassis reducing high-speed lock to 35% on a bike
+                // with a 1.3x upgrade. Simulate keyboard diagonal and coast at that lock.
+                float tuned = Constants.Steering * 1.3f * .35f;
+                if (Lean(70, tuned) - Lean(75, tuned / (float)Math.Sqrt(2)) > 3.5f ||
+                    Lean(0, tuned) != 0 || Lean(60, 36) != Constants.MaxLean)
+                    throw new Exception("Tuned coasting turn or maximum lean");
+                if (Lean(50, 2) >= Lean(50, 4) || Cornering.Lean(50, side * 3, false) != 0)
+                    throw new Exception("Partial steering or replicated steering release");
             }
         }
 
@@ -403,32 +350,12 @@ namespace Bruhthrrr
             var mods = typeof(TuningTests).Assembly;
             var rules = MarcosBodyshop.Api.BodyshopApi.Rules;
             var bike = new LandVehicle { VehicleCode = Constants.Code };
-            var other = new LandVehicle { VehicleCode = Constants.Code };
             var donor = new LandVehicle { VehicleCode = "shitbox" };
-            void Check(LandVehicle v, float turn, float ratio)
-            {
-                Tuning.Read(v, out var s, out var g);
-                if (s != turn || g != ratio) throw new Exception("Wrong tuning factors");
-            }
-
-            Tuning.Initialize(null, null);
             CheckStockLamp(bike);
-            Check(bike, 1, 1);
-            if (Tuning.Enabled || Core.Warnings != 0) throw new Exception("Missing mods must be optional");
-
-            Tuning.Initialize(typeof(string).Assembly, mods);
-            if (Tuning.Enabled || Core.Warnings != 1 || rules["steering"](bike) != "")
-                throw new Exception("Incompatible Chassis did not fall back safely");
-            rules.Clear();
-
-            Chassis.Api.ChassisApi.Tuned = bike;
-            Tuning.Initialize(mods, null);
-            Check(bike, 1.15f, 1.3f);
-            Check(other, 1, 1);
-            if (rules.Count != 0) throw new Exception("Shop rules without the shop");
-
+            Bodyshop.Register(mods, false);
             CheckMenu(bike, donor, false);
-            Tuning.Initialize(mods, mods, true);
+            rules.Clear();
+            Bodyshop.Register(mods, true);
             CheckMenu(bike, donor, true);
             CheckXenon(bike, donor);
             CheckCornering();
@@ -436,9 +363,7 @@ namespace Bruhthrrr
             foreach (string id in new[] { "stance", "hydraulics", "suspension", "trunk", "looks", "booster" })
                 if (rules[id](bike) != "" || rules[id](donor) != null)
                     throw new Exception("Wrong vehicle filter for " + id);
-            if (rules.Count != 6 || Core.Warnings != 1) throw new Exception("Unexpected shop restrictions");
-            Chassis.Api.ChassisApi.Tuned = null;
-            Check(bike, 1, 1);
+            if (rules.Count != 6 || Core.Warnings != 0) throw new Exception("Unexpected shop restrictions");
         }
     }
 }

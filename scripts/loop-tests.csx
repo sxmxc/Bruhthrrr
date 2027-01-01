@@ -13,10 +13,12 @@ namespace UnityEngine
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Clamp01(float x) => Math.Clamp(x, 0, 1);
     }
+    public enum AudioRolloffMode { Custom, Logarithmic }
     public class AudioClip { public int frequency = 44100; }
     public sealed class AudioSource
     {
         public AudioClip clip = new();
+        public AudioRolloffMode rolloffMode;
         public int timeSamples;
         public bool isPlaying, playOnAwake = true, loop = true;
         public float Pitch, spatialBlend, dopplerLevel, minDistance, maxDistance;
@@ -36,10 +38,10 @@ namespace ScheduleOne.Audio
     {
         public readonly AudioSource _audioSource = new();
         public T GetComponent<T>() => (T)(object)_audioSource;
-        public float VolumeMultiplier;
+        public float VolumeMultiplier, BaseVolume;
         public bool _randomizePitch = true;
         public bool IsPlaying => _audioSource.isPlaying;
-        public void SetBaseVolume(float value) { }
+        public void SetBaseVolume(float value) => BaseVolume = value;
         public void SetBasePitch(float value) { }
         public float PitchMultiplier { set => _audioSource.Pitch = value; }
         public static implicit operator bool(AudioSourceController c) => c != null;
@@ -102,7 +104,7 @@ namespace Bruhthrrr
                 Time.deltaTime = 1f / fps;
                 int overlaps = 0;
                 float pitch = 0;
-                bool Tick(float gas, float speed)
+                bool Tick(float gas, float speed, bool checkLevel = false)
                 {
                     AudioSettings.dspTime += Time.deltaTime;
                     rev._audioSource.Tick();
@@ -115,35 +117,43 @@ namespace Bruhthrrr
                     {
                         var s = controller._audioSource;
                         if (s.clip != biker.BurnoutController._audioSource.clip || s.loop || s.playOnAwake ||
-                            controller._randomizePitch) throw new Exception("Incorrect engine source on Chopper");
+                            s.rolloffMode != AudioRolloffMode.Logarithmic || controller._randomizePitch) throw new Exception("Incorrect engine source on Chopper");
                         if (!s.isPlaying || controller.VolumeMultiplier == 0 || controller == rev) return false;
                         float time = (float)s.timeSamples / s.clip.frequency;
                         if (time is >= 21.85f and <= 23.278f)
                         {
-                            if (s.Pitch < .60f || s.Pitch > .86f) throw new Exception("Driving pitch outside rev range");
+                            if (s.Pitch < .50f || s.Pitch > .86f) throw new Exception("Driving pitch outside rev range");
                             pitch = s.Pitch;
                         }
-                        else if (time is not (>= 33.66f and <= 34.71f)) throw new Exception("Wrong engine section");
+                        else throw new Exception("Wrong engine section");
                         return true;
                     }
                     Check(rev);
                     bool left = Check(a), right = Check(b);
                     if (left && right) overlaps++;
-                    return left || right;
+                    // Combine playback gains with the measured levels of the source sections.
+                    double Power(AudioSourceController c, double db) => c.IsPlaying
+                        ? Math.Pow(c.BaseVolume * c.VolumeMultiplier, 2) * Math.Pow(10, db / 10) : 0;
+                    double power = Power(rev, -18.5) + Power(a, -16.5) + Power(b, -16.5);
+                    if (checkLevel && Math.Abs(10 * Math.Log10(power) + 30.5) > .5)
+                        throw new Exception($"Uneven engine level at {fps} FPS, gas {gas}, speed {speed}");
+                    return power > 0;
                 }
 
                 Tick(0, 0);
                 if (!rev.IsPlaying) throw new Exception("Missing startup");
                 for (int i = 0; i < 4 * fps; i++)
-                    if (!Tick(0, 0)) throw new Exception("Silent idle");
-                if (overlaps == 0 || pitch != 0) throw new Exception("Idle crossfade");
+                    if (!Tick(0, 0, i > fps / 4)) throw new Exception("Silent idle");
+                if (overlaps == 0 || pitch >= .60f) throw new Exception("Idle crossfade");
                 for (int i = 0; i < 3 * fps; i++)
-                    if (!Tick(1, 26f * i / fps)) throw new Exception("Silent acceleration");
+                    if (!Tick(1, 26f * i / fps, true)) throw new Exception("Silent acceleration");
                 float pull = pitch;
                 if (pull < .85f) throw new Exception("Missing pitch upgrade");
                 for (int i = 0; i < 45 * fps; i++)
-                    if (!Tick(1, 78)) throw new Exception("Silent cruise");
+                    if (!Tick(1, 78, true)) throw new Exception("Silent cruise");
                 if (pitch >= pull || rev.IsPlaying) throw new Exception("Held gas did not settle into cruise");
+
+                for (int i = 0; i < 3 * fps; i++) Tick(0, 78 - 24f * i / fps, true);
 
                 // Late frame past the cut, then a stream reset before the requested section.
                 foreach (float position in new[] { 24.73f, 9.77f })

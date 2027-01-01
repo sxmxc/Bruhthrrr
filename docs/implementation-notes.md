@@ -32,7 +32,7 @@ Previews stay local. The host stores the installed variant by vehicle GUID in an
 
 Keep **`voidmoose_bruhthrrr_chopper`** stable. Schedule I saves this code with the vehicle’s ID, position, rotation and paint. FishNet assigns prefab IDs in registration order, so [Core.cs](../Core.cs) registers the same type on every peer at startup, before looking for optional mods.
 
-Chassis stores upgrades separately. With Chassis absent, the game can still load an owned Chopper and [Tuning.cs](../Vehicles/Tuning.cs) leaves the steering and gearing multipliers at 1. The startup log reports the prefab’s base gearing and top speed. Those numbers alone cannot tell you which upgrades a particular bike has.
+Chassis stores upgrades separately. Without Chassis, the game loads an owned Chopper with its stock handling. The startup log reports the prefab’s base gearing and top speed. Those numbers alone cannot tell you which upgrades a particular bike has.
 
 ## Jeremy’s menu
 
@@ -44,23 +44,21 @@ Chassis stores upgrades separately. With Chassis absent, the game can still load
 
 `LandVehicle.Start` and `OnDestroy` add and remove bikes from [Riding.cs](../Vehicles/Riding.cs). The seated animation supplies the pose. [Handlebars.cs](../Vehicles/Handlebars.cs) uses the game’s Final IK solver on each arm after steering and lean. The grips are relative to V1’s steering pivot. Remeasure them if the model changes.
 
-[MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press use the first 0.8 seconds. [EngineLoop.cs](../Vehicles/EngineLoop.cs) crossfades the other two sources at idle (33.66–34.71 s) and while moving (21.85–23.28 s). A cursor past the end finishes that section.
+[MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press use the first 0.8 seconds. [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates the two remaining sources over the same 21.85–23.28 s section from idle to top speed.
 
-[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) estimates remote demand from speed changes. A sustained speed plateau settles into cruise even with the gas held. Releasing the gas or braking reduces pitch and volume. The moving note peaks near 243 Hz at normal playback speed. The pitch multiplier is capped at 0.86 with tuning included, keeping the peak within the startup rev’s range.
+[EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) adjusts pitch with road speed and load, estimating remote demand from speed changes. The 243 Hz note plays at 0.50–0.86× speed including upgrades. At the same distance all three sources share one volume setting and logarithmic rolloff. The rev measured about −18.5 dB and the loop −16.5 dB using K-weighted mean square levels. A 2 dB trim on the loop matches them before equal-power crossfades.
 
 ### Steering and lean
 
-[Cornering.cs](../Vehicles/Cornering.cs) limits steering to 36° at low speed. Extra lock from Chassis gearing and steering fades between 20 and 60 km/h. At 60 km/h and above the limit is 16° or less.
+The clone starts with 24° of steering lock and takes 0.4 seconds to steer from centre to full lock. `LandVehicle` and any Chassis upgrades control steering from then on. Bruhthrrr leaves the game’s input and steering limit alone while riding.
 
-The visible bike and rider bank together while the four wheel contacts stay upright. Local steering input holds the lean as the front wheels self-centre. Other players see lean estimated from replicated steering. Signed forward speed and input determine the target. At full input the maximum is 16° at 20 km/h, 28° at 40 km/h and 34° at 60 km/h. Reverse lean is capped at 3°.
-
-On reversal the model starts to straighten while the wheels return to centre. The model moves toward the target at up to 100° per second and stops at the requested angle. Remote lean ignores the last 3° of steering that the native replication threshold can leave behind.
+[Cornering.cs](../Vehicles/Cornering.cs) reads the wheel angle used by the handlebars. Lean scales with speed up to 60 km/h with a 24° forward limit and a 3° reverse limit. A centred wheel gives zero lean immediately. Observers ignore the last 3° of steering that native replication can leave behind.
 
 The IL2CPP package check rejects direct calls to `WheelCollider.GetGroundHit`. Passing `WheelHit` through that wrapper caused a native crash during the first lean in alpha.2.
 
 ## Optional tuning on IL2CPP
 
-`OnLateInitializeMelon` looks for DooDesch’s registered mods. Keep both DLLs out of the build and packages. With Chassis present, the bike reads steering and gearing on mount and every half second while riding.
+`OnLateInitializeMelon` looks for DooDesch’s registered mods. Keep both DLLs out of the build and packages.
 
 [Bodyshop.cs](../Vehicles/Bodyshop.cs) builds the Chopper’s **Lighting** menu from Marco’s existing xenon and underglow entries. Each peer registers the category. Reusing the entries preserves Marco’s prices, camera and purchase callbacks. Chassis handles previews, saving and synchronisation. The category filters apply only to the Chopper.
 

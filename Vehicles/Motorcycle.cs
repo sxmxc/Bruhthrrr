@@ -96,7 +96,8 @@ internal static class Motorcycle
         }
         bike.centerOfMass.localPosition = new Vector3(0, -.42f, 0);
         bike.maxSteeringAngle = Constants.Steering;
-        bike.steerRate = 165f;
+        // A full turn takes 0.4 s from centre. The game and Chassis own steering after spawn.
+        bike.steerRate = Constants.Steering / .4f;
         Core.Guard("Cheetah handling", () => ApplyHandling(bike));
         bike.reverseMultiplier = .32f;
         var camera = root.GetComponent<VehicleCamera>();

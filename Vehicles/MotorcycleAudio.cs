@@ -9,6 +9,10 @@ namespace Bruhthrrr;
 
 internal sealed class MotorcycleAudio
 {
+    // The rev measures about -18.5 dB and the steady section -16.5 dB
+    // (K-weighted). Trim the steady section by 2 dB before crossfading.
+    private const float EngineVolume = .25f;
+    private const float LoopTrim = .7943f;
     private readonly VehicleSound sound;
     private readonly AudioSourceController rev;
     private readonly EngineEnvelope envelope = new();
@@ -26,6 +30,7 @@ internal sealed class MotorcycleAudio
             layer.playOnAwake = layer.loop = false;
             layer.spatialBlend = 1f;
             layer.dopplerLevel = 0f;
+            layer.rolloffMode = AudioRolloffMode.Logarithmic;
             layer.minDistance = 3f;
             layer.maxDistance = 48f;
             controller._randomizePitch = false;
@@ -40,7 +45,9 @@ internal sealed class MotorcycleAudio
     {
         sound = bike.GetComponentInChildren<VehicleSound>(true);
         rev = sound.EngineStartSource;
-        rev.SetBaseVolume(.27f);
+        rev.SetBaseVolume(EngineVolume);
+        sound.EngineIdleSource.SetBaseVolume(EngineVolume * LoopTrim);
+        sound.EngineLoopSource.SetBaseVolume(EngineVolume * LoopTrim);
         rev.SetBasePitch(1f);
         loop = new EngineLoop(sound.EngineIdleSource, sound.EngineLoopSource);
     }
@@ -58,7 +65,7 @@ internal sealed class MotorcycleAudio
         loop.Update(envelope, sound.EnginePitchMultiplier);
         if (!playing && trigger == Rev.None) return;
         rev.PitchMultiplier = .92f + .09f * envelope.Load + .06f * Mathf.Clamp01(bike.Speed_Kmh / Mathf.Max(1f, bike.TopSpeed));
-        rev.VolumeMultiplier = envelope.Gain;
+        rev.VolumeMultiplier = envelope.Volume * envelope.Gain;
         if (trigger != Rev.None)
         {
             rev.Play();
