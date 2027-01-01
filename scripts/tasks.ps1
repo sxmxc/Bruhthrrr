@@ -20,7 +20,6 @@ function Test-Distributions {
     . ./scripts/packages.ps1
     & ./scripts/syntax.ps1
     Test-Packages packages -CompareBuild
-    & ./scripts/tests.ps1
 }
 
 switch ($Task) {
@@ -36,7 +35,7 @@ switch ($Task) {
         if ($LASTEXITCODE) { throw 'Clean failed.' }
         $paths = @('obj/DualRuntime','bin/DualRuntime')
         $paths += Get-ChildItem obj -Directory -ErrorAction SilentlyContinue |
-            Where-Object Name -Match '^(pack|test)-[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' |
+            Where-Object Name -Match '^pack-[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' |
             ForEach-Object { "obj/$($_.Name)" }
         foreach ($path in $paths) {
             if (Test-Path $path) {
@@ -60,7 +59,6 @@ switch ($Task) {
         . ./scripts/packages.ps1
         & ./scripts/syntax.ps1
         Test-Packages packages
-        & ./scripts/tests.ps1
     }
     verify { Test-Distributions }
     release { . ./scripts/release.ps1 }

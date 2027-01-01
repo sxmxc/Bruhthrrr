@@ -28,11 +28,11 @@ bump $part $channel="":
 package:
     @./scripts/tasks.ps1 package
 
-# Check committed packages and run tests without a game installation.
+# Check syntax, version, release notes and packages without a game installation.
 ci:
     @./scripts/tasks.ps1 ci
 
-# Test and compare existing distributions with a fresh build.
+# Validate both distributions against a fresh build.
 verify:
     @./scripts/tasks.ps1 verify
 

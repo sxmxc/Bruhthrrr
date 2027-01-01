@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.2.0-alpha.10] - 2027-01-01
+
+- Fixed a parked Chopper launching or spinning on load. The bike now gets its rotational inertia from the complete Cheetah before switching to the narrow collision body, even when the game has physics paused.
+
 ## [1.2.0-alpha.9] - 2027-01-01
 
 - Rebuilt the Chopper on the Cheetah chassis. Removed the narrowed wheel spacing, roll lock, custom balance and gearing conversion. Steering, suspension, tyres and brakes come from the same vehicle.

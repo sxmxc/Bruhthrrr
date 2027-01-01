@@ -16,7 +16,9 @@ The bikers’ `Motorbike` has a seat and a scripted burnout but lacks player dri
 
 The Cheetah supplies all four road wheels, steering, suspension, drivetrain and brakes. Its wheels sit 1.64 m apart on a 2.784 m wheelbase. Moving them to match the bike destabilises the chassis. The model sits 0.704 m below the origin, measured at rest in Unity. The Cheetah’s model parent faces forward, so the Chopper needs only a local roll for lean.
 
-At the end of `LandVehicle.Start`, `FitBody` takes the inertia tensor and its orientation from the live car after the game sets the centre of mass. It disables the shell meshes, enables the 0.54 × 0.85 × 2.32 m bike collision box and restores the measured inertia. Leaving Unity to recalculate inertia for just that box makes the vehicle turn much more abruptly. The parked wheel meshes are triggers so they cannot block the player beside an invisible car. The wider suspension can still encounter a kerb or step.
+At the end of `LandVehicle.Start` the game has assigned the centre of mass, but a newly loaded car can still be kinematic. Until the first dynamic activation Unity returns a placeholder inertia tensor of (1, 1, 1). Writing it back disables automatic calculation and can send a stationary Chopper spinning when the wheels engage.
+
+`FitBody` makes the assembled donor dynamic for the duration of the collider swap and restores its prior simulation state in `finally` before physics advances. It reads the complete donor's inertia and orientation. It disables the shell meshes, enables the 0.54 × 0.85 × 2.32 m bike collision box and restores the measured inertia. Leaving Unity to recalculate inertia for just that box makes the vehicle turn much more abruptly. The parked wheel meshes are triggers so they cannot block the player beside an invisible car. The wider suspension can still encounter a kerb or step.
 
 The clone retains the Chopper’s existing torque cutoff at 68 and reverse multiplier of 0.32. Without the cutoff the Cheetah curve continues to supply torque beyond its final key even in reverse.
 
@@ -51,21 +53,6 @@ Chassis stores upgrades separately. Without Chassis, the game loads an owned Cho
 [MotorcycleAudio.cs](../Vehicles/MotorcycleAudio.cs) assigns the bikers’ streamed `BurnoutSFX` clip to the clone’s three engine sources. The Chopper skips `VehicleSound.EngineStart` so the game's engine coroutine cannot start the full recording or write pitch and volume over the loops. The native handbrake and collision handlers still run. Startup and each throttle press play the first 0.8 seconds at 0.85× speed. The cutoff follows that playback rate so the recording stops before the tyre squeal.
 
 [EngineLoop.cs](../Vehicles/EngineLoop.cs) alternates two sources for continuous playback. The idle section (33.66–34.71 s) plays at 0.85×. [EngineEnvelope.cs](../Vehicles/EngineEnvelope.cs) uses road speed and load to play the moving section (21.85–23.28 s) at 0.50–0.70×. Chassis pitch multipliers do not apply. All three sources share logarithmic distance attenuation. Relative to the rev, the idle section measures about 6.5 dB quieter and the moving section about 2 dB louder. The mix compensates for these differences before crossfading.
-
-### Physics comparison for alpha.9
-
-The isolated IL2CPP test used Unity’s 0.02 s physics step on a flat road, the game’s wheel colliders, suspension and friction settings, and the packaged `FitBody` method. It compared stock Cheetah physics, the Chopper, and a reconstruction of the alpha.8 setup. For each, run with standard settings and again with the recorded tuning multipliers. Check coasting, alternating turns, braking, sustained full lock, reverse, a one-sided bump, wet tyres and recovery from an initial tilt.
-
-For the replay, hold each recorded steering angle, throttle and brake state until the next timestamp. Repeat from rest with opposite steering signs. The 47.7 s tuned run produced these results.
-
-| Measurement | Previous setup | Cheetah | Chopper |
-| --- | ---: | ---: | ---: |
-| Peak absolute turn rate | 331°/s | 93°/s | 92°/s |
-| Peak absolute frame roll | 15.2° | 4.1° | 3.9° |
-| Time with two or fewer wheels grounded | 5.46 s | 0.24 s | 0.24 s |
-| Final absolute frame roll | 15.2° | 0° | 0° |
-
-The replay uses sampled controls and approximates upgrades. It omits traffic, the original terrain and collisions, live Chassis code, rendered animation and save loading. Keep the [in-game checks](testing.md) separate. The temporary fixture, game files and input log stay out of the repository.
 
 ### Steering and lean
 

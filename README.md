@@ -4,7 +4,7 @@
 
 Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule I. It seats one, has no trunk and gives a short rev every time you hit the gas.
 
-**1.2.0-alpha.9** uses the Cheetah’s chassis under the Chopper. The bike has a narrow collision body, but its hidden road wheels can catch kerbs outside the visible tyres.
+**1.2.0-alpha.10** fixes the parked Chopper launching or spinning when a save loads. The bike has a narrow collision body, but its hidden road wheels can catch kerbs outside the visible tyres.
 
 ## Install
 
@@ -16,8 +16,8 @@ Jeremy sells the bikers’ **Chopper** for **$7,500** at Hyland Auto in Schedule
 
 | Steam branch | Download |
 | --- | --- |
-| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.9-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.9-Il2cpp.zip) |
-| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.9-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.9-Mono.zip) |
+| Default (IL2CPP) | [Bruhthrrr-1.2.0-alpha.10-Il2cpp.zip](packages/Bruhthrrr-1.2.0-alpha.10-Il2cpp.zip) |
+| Alternate (Mono) | [Bruhthrrr-1.2.0-alpha.10-Mono.zip](packages/Bruhthrrr-1.2.0-alpha.10-Mono.zip) |
 
 ## Buy and ride
 

@@ -106,17 +106,27 @@ internal static class Motorcycle
         Core.Trace($"Built {bike.VehicleCode} from {source.name}, {wheels.Length} contacts, {paint.Count} paint slots, seat {driver.transform.localPosition}");
     });
 
-    // LandVehicle.Start has applied the donor centre of mass. Keep Unity's
-    // inertia for the complete car when replacing its shell with the bike hitbox.
+    // A freshly loaded kinematic body still reports Unity's default inertia (1,1,1).
+    // Let Unity calculate the complete donor's inertia before changing its colliders.
     internal static void FitBody(Rigidbody rb, GameObject shell)
     {
-        var inertia = rb.inertiaTensor;
-        var axes = rb.inertiaTensorRotation;
-        foreach (var mesh in shell.GetComponentsInChildren<MeshCollider>(true))
-            if (!mesh.isTrigger) mesh.enabled = false;
-        rb.GetComponent<BoxCollider>().enabled = true;
-        rb.inertiaTensor = inertia;
-        rb.inertiaTensorRotation = axes;
+        bool parked = rb.isKinematic;
+        try
+        {
+            if (parked) rb.isKinematic = false;
+            var inertia = rb.inertiaTensor;
+            var axes = rb.inertiaTensorRotation;
+            foreach (var mesh in shell.GetComponentsInChildren<MeshCollider>(true))
+                if (!mesh.isTrigger) mesh.enabled = false;
+            rb.GetComponent<BoxCollider>().enabled = true;
+            rb.inertiaTensor = inertia;
+            rb.inertiaTensorRotation = axes;
+        }
+        finally
+        {
+            // Restore the game's simulation state before the next physics step.
+            if (parked) rb.isKinematic = true;
+        }
     }
 
     internal static Motorbike FindSource(string name)
